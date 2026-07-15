@@ -1,371 +1,1404 @@
 <!DOCTYPE html>
-<html lang="hy">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>APIWEB - API/Webhook Scanner</title>
+    <title>AutoClip AI — Content Producer Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.8/index.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.6/index.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        dark: { 50: '#f8fafc', 100: '#e2e8f0', 200: '#94a3b8', 300: '#64748b', 400: '#475569', 500: '#334155', 600: '#1e293b', 700: '#1a2332', 800: '#111827', 900: '#0b1120', 950: '#060a14' },
+                        brand: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#312e81' },
+                        neon: { green: '#22c55e', red: '#ef4444', yellow: '#eab308', cyan: '#06b6d4', pink: '#ec4899', orange: '#f97316' }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        body {
-            font-family: 'Fira Sans', sans-serif;
-            scroll-behavior: smooth;
-        }
-        .result-box {
-            min-height: 200px;
-        }
-        .loader {
-            border: 5px solid #f3f3f3;
-            border-top: 5px solid #3498db;
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        .copy-btn::after {
-            content: 'Պատճենել';
-        }
-        .copy-btn.copied::after {
-            content: 'Պատճենված է';
-        }
-        #progressBar {
-            transition: width 0.3s ease-in-out;
-        }
+        * { scrollbar-width: thin; scrollbar-color: #334155 #0b1120; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .glass { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(99, 102, 241, 0.1); }
+        .glass-card { background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(12px); border: 1px solid rgba(99, 102, 241, 0.08); }
+        .glow { box-shadow: 0 0 20px rgba(99, 102, 241, 0.15); }
+        .glow-green { box-shadow: 0 0 15px rgba(34, 197, 94, 0.2); }
+        .glow-red { box-shadow: 0 0 15px rgba(239, 68, 68, 0.2); }
+        .pulse-dot { animation: pulse-dot 2s infinite; }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .tab-active { background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.1)); border-color: rgba(99, 102, 241, 0.5); }
+        .progress-bar { transition: width 1s ease-in-out; }
+        .hover-lift { transition: transform 0.2s, box-shadow 0.2s; }
+        .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+        .status-badge { font-size: 0.65rem; letter-spacing: 0.05em; }
+        .timeline-line { background: linear-gradient(to bottom, rgba(99,102,241,0.3), rgba(99,102,241,0.05)); }
+        input, select, textarea { background: rgba(15, 23, 42, 0.8) !important; }
     </style>
 </head>
-<body class="bg-gray-900 text-white">
+<body class="bg-dark-900 text-dark-100 font-sans min-h-screen overflow-hidden">
 
-    <div class="container mx-auto p-4 md:p-8">
-        <header class="text-center mb-8">
-            <h1 class="text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">APIWEB - API/Webhook Scanner</h1>
-            <p class="text-gray-400 mt-2">Մուտքագրեք կայքի հասցեն՝ հնարավոր API և Webhook հղումները գտնելու համար</p>
-        </header>
+    <!-- Background Effects -->
+    <div class="fixed inset-0 pointer-events-none">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-brand-600/5 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600/5 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/2 left-1/2 w-64 h-64 bg-cyan-600/3 rounded-full blur-3xl"></div>
+    </div>
 
-        <main>
-            <!-- URL Input Section -->
-            <div class="bg-gray-800 p-6 rounded-xl shadow-lg mb-6">
-                <div class="flex flex-col sm:flex-row gap-4">
-                    <input type="text" id="urlInput" placeholder="Օրինակ՝ example.com" class="flex-grow bg-gray-700 text-white border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
-                    <button id="scanBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300 ease-in-out transform hover:scale-105">
-                        Սկանավորել
-                    </button>
+    <div class="flex h-screen relative z-10">
+        <!-- Sidebar -->
+        <aside class="w-64 glass border-r border-dark-500/30 flex flex-col flex-shrink-0">
+            <!-- Logo -->
+            <div class="p-5 border-b border-dark-500/30">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center glow">
+                        <i class="fas fa-bolt text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold bg-gradient-to-r from-brand-300 to-purple-300 bg-clip-text text-transparent">AutoClip AI</h1>
+                        <p class="text-[0.6rem] text-dark-200 uppercase tracking-widest">Content Producer</p>
+                    </div>
                 </div>
-                <div id="statusMessage" class="mt-4 text-center font-medium"></div>
-                <!-- Progress Bar -->
-                <div id="progressBarContainer" class="hidden w-full bg-gray-700 rounded-full h-2.5 mt-3">
-                    <div id="progressBar" class="bg-blue-500 h-2.5 rounded-full" style="width: 0%"></div>
-                </div>
-                <div id="progressText" class="hidden text-center text-sm text-gray-400 mt-1"></div>
-            </div>
-            
-            <!-- Error Message -->
-            <div id="errorMessage" class="hidden bg-red-900/50 border border-red-700 text-red-300 px-4 py-3 rounded-lg text-center" role="alert">
             </div>
 
-            <!-- Results Section -->
-            <div id="resultsSection" class="hidden">
-                <!-- Advertisement Banner -->
-                <div class="bg-gray-800 p-2 rounded-xl shadow-lg mb-6">
-                    <img src="https://i.ibb.co/F4FYFfQj/image.png" alt="Գովազդ" class="w-full h-auto rounded-lg" onerror="this.onerror=null;this.src='https://i.ibb.co/F4FYFfQj/image.png';">
-                </div>
+            <!-- Navigation -->
+            <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all tab-active">
+                    <i class="fas fa-chart-line w-5 text-center text-brand-400"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('pipeline')" data-tab="pipeline" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all text-dark-200 hover:bg-dark-600/50">
+                    <i class="fas fa-film w-5 text-center"></i>
+                    <span>Content Pipeline</span>
+                </button>
+                <button onclick="switchTab('trends')" data-tab="trends" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all text-dark-200 hover:bg-dark-600/50">
+                    <i class="fas fa-fire w-5 text-center"></i>
+                    <span>Trend Analysis</span>
+                </button>
+                <button onclick="switchTab('accounts')" data-tab="accounts" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all text-dark-200 hover:bg-dark-600/50">
+                    <i class="fas fa-users w-5 text-center"></i>
+                    <span>Account Manager</span>
+                </button>
+                <button onclick="switchTab('queue')" data-tab="queue" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all text-dark-200 hover:bg-dark-600/50">
+                    <i class="fas fa-calendar-alt w-5 text-center"></i>
+                    <span>Post Queue</span>
+                </button>
+                <button onclick="switchTab('safety')" data-tab="safety" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all text-dark-200 hover:bg-dark-600/50">
+                    <i class="fas fa-shield-alt w-5 text-center"></i>
+                    <span>Safety & Compliance</span>
+                </button>
+                <button onclick="switchTab('json')" data-tab="json" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all text-dark-200 hover:bg-dark-600/50">
+                    <i class="fas fa-code w-5 text-center"></i>
+                    <span>API Payload</span>
+                </button>
+            </nav>
 
-                <!-- API and Webhook Links -->
-                <div class="grid md:grid-cols-2 gap-6 mb-6">
-                    <!-- API Links Panel -->
-                    <div class="bg-gray-800 p-6 rounded-xl shadow-lg">
-                        <div class="flex justify-between items-center mb-4">
-                            <h3 class="text-xl font-bold text-blue-400">API Հղումներ</h3>
-                            <button id="copyApiBtn" class="copy-btn bg-gray-700 hover:bg-gray-600 text-sm font-semibold py-2 px-4 rounded-lg transition duration-300 hidden"></button>
+            <!-- System Status -->
+            <div class="p-4 border-t border-dark-500/30">
+                <div class="glass-card rounded-xl p-3">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-2 h-2 rounded-full bg-neon-green pulse-dot"></div>
+                        <span class="text-xs text-neon-green font-medium">System Online</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[0.65rem]">
+                            <span class="text-dark-200">API Rate</span>
+                            <span class="text-dark-100">47/100</span>
                         </div>
-                        <div id="apiLinks" class="result-box bg-gray-900/50 p-4 rounded-lg overflow-y-auto max-h-64 break-words">
-                            <p class="text-gray-500">Այստեղ կցուցադրվեն հայտնաբերված API հղումները...</p>
+                        <div class="w-full h-1 bg-dark-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-brand-500 to-purple-500 rounded-full progress-bar" style="width: 47%"></div>
+                        </div>
+                        <div class="flex justify-between text-[0.65rem]">
+                            <span class="text-dark-200">Queue Load</span>
+                            <span class="text-dark-100">12/50</span>
+                        </div>
+                        <div class="w-full h-1 bg-dark-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-neon-cyan to-brand-500 rounded-full progress-bar" style="width: 24%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Top Bar -->
+            <header class="sticky top-0 z-20 glass border-b border-dark-500/30 px-6 py-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 id="page-title" class="text-xl font-bold">Dashboard Overview</h2>
+                        <p id="page-subtitle" class="text-xs text-dark-200 mt-0.5">Real-time content production metrics</p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="relative">
+                            <input type="text" placeholder="Search content..." class="w-64 pl-9 pr-4 py-2 rounded-xl border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50 transition-colors">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-dark-300 text-sm"></i>
+                        </div>
+                        <button class="relative p-2 rounded-xl border border-dark-500/30 hover:bg-dark-600/50 transition-colors">
+                            <i class="fas fa-bell text-dark-200"></i>
+                            <span class="absolute -top-1 -right-1 w-4 h-4 bg-neon-red rounded-full text-[0.55rem] flex items-center justify-center font-bold">3</span>
+                        </button>
+                        <button onclick="openCreateModal()" class="px-4 py-2 bg-gradient-to-r from-brand-600 to-purple-600 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            <span>New Content</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tab Content -->
+            <div class="p-6">
+                <!-- DASHBOARD TAB -->
+                <div id="tab-dashboard" class="tab-content slide-in">
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-4 gap-4 mb-6">
+                        <div class="glass-card rounded-2xl p-5 hover-lift">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center">
+                                    <i class="fas fa-video text-brand-400"></i>
+                                </div>
+                                <span class="text-[0.65rem] text-neon-green font-medium bg-neon-green/10 px-2 py-0.5 rounded-full">+12%</span>
+                            </div>
+                            <p class="text-2xl font-bold">247</p>
+                            <p class="text-xs text-dark-200 mt-1">Videos Produced</p>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5 hover-lift">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-neon-green/10 flex items-center justify-center">
+                                    <i class="fas fa-paper-plane text-neon-green"></i>
+                                </div>
+                                <span class="text-[0.65rem] text-neon-green font-medium bg-neon-green/10 px-2 py-0.5 rounded-full">+8%</span>
+                            </div>
+                            <p class="text-2xl font-bold">189</p>
+                            <p class="text-xs text-dark-200 mt-1">Auto-Posted</p>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5 hover-lift">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-neon-cyan/10 flex items-center justify-center">
+                                    <i class="fas fa-eye text-neon-cyan"></i>
+                                </div>
+                                <span class="text-[0.65rem] text-neon-green font-medium bg-neon-green/10 px-2 py-0.5 rounded-full">+34%</span>
+                            </div>
+                            <p class="text-2xl font-bold">2.4M</p>
+                            <p class="text-xs text-dark-200 mt-1">Total Views</p>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5 hover-lift">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-neon-pink/10 flex items-center justify-center">
+                                    <i class="fas fa-shield-alt text-neon-pink"></i>
+                                </div>
+                                <span class="text-[0.65rem] text-neon-green font-medium bg-neon-green/10 px-2 py-0.5 rounded-full">100%</span>
+                            </div>
+                            <p class="text-2xl font-bold">0</p>
+                            <p class="text-xs text-dark-200 mt-1">Compliance Flags</p>
                         </div>
                     </div>
 
-                    <!-- Webhook Links Panel -->
-                    <div class="bg-gray-800 p-6 rounded-xl shadow-lg">
-                        <div class="flex justify-between items-center mb-4">
-                            <h3 class="text-xl font-bold text-purple-400">Webhook Հղումներ</h3>
-                            <button id="copyWebhookBtn" class="copy-btn bg-gray-700 hover:bg-gray-600 text-sm font-semibold py-2 px-4 rounded-lg transition duration-300 hidden"></button>
+                    <!-- Charts Row -->
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="col-span-2 glass-card rounded-2xl p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold">Content Performance</h3>
+                                <div class="flex gap-2">
+                                    <button class="px-3 py-1 text-xs rounded-lg bg-brand-500/20 text-brand-300">7D</button>
+                                    <button class="px-3 py-1 text-xs rounded-lg text-dark-200 hover:bg-dark-600/50">30D</button>
+                                    <button class="px-3 py-1 text-xs rounded-lg text-dark-200 hover:bg-dark-600/50">90D</button>
+                                </div>
+                            </div>
+                            <canvas id="performanceChart" height="180"></canvas>
                         </div>
-                        <div id="webhookLinks" class="result-box bg-gray-900/50 p-4 rounded-lg overflow-y-auto max-h-64 break-words">
-                            <p class="text-gray-500">Այստեղ կցուցադրվեն հայտնաբերված Webhook հղումները...</p>
+                        <div class="glass-card rounded-2xl p-5">
+                            <h3 class="font-semibold mb-4">Platform Split</h3>
+                            <canvas id="platformChart" height="180"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity & Queue Preview -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="glass-card rounded-2xl p-5">
+                            <h3 class="font-semibold mb-4">Recent Activity</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-neon-green/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <i class="fas fa-check text-neon-green text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm">Posted to <span class="text-brand-300 font-medium">@TechVibes</span></p>
+                                        <p class="text-xs text-dark-200">"5 AI Tools That Will Blow Your Mind" • YouTube Shorts</p>
+                                        <p class="text-[0.65rem] text-dark-300 mt-1">2 minutes ago</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-brand-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <i class="fas fa-magic text-brand-400 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm">Video generated — <span class="text-purple-300 font-medium">Runway ML</span></p>
+                                        <p class="text-xs text-dark-200">1080p • 9:16 • 32s duration • Captions applied</p>
+                                        <p class="text-[0.65rem] text-dark-300 mt-1">15 minutes ago</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-neon-yellow/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <i class="fas fa-fire text-neon-yellow text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm">Trend detected — <span class="text-neon-yellow font-medium">#AIArt</span></p>
+                                        <p class="text-xs text-dark-200">Engagement spike: +280% in last 6 hours</p>
+                                        <p class="text-[0.65rem] text-dark-300 mt-1">42 minutes ago</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-neon-cyan/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <i class="fas fa-shield-alt text-neon-cyan text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm">Copyright scan passed — <span class="text-neon-cyan font-medium">Triple-check OK</span></p>
+                                        <p class="text-xs text-dark-200">Audio: CC-BY • Visuals: Original AI-generated</p>
+                                        <p class="text-[0.65rem] text-dark-300 mt-1">1 hour ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold">Upcoming Posts</h3>
+                                <button onclick="switchTab('queue')" class="text-xs text-brand-400 hover:text-brand-300">View All →</button>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-3 p-3 rounded-xl bg-dark-800/50 border border-dark-500/20">
+                                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-brand-600/30 to-purple-600/30 flex items-center justify-center">
+                                        <i class="fab fa-tiktok text-lg"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium truncate">Morning Motivation Clip</p>
+                                        <p class="text-xs text-dark-200">@MindsetDaily • TikTok</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-xs text-brand-300">9:00 AM</p>
+                                        <p class="text-[0.6rem] text-dark-300">EST</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 rounded-xl bg-dark-800/50 border border-dark-500/20">
+                                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-red-600/30 to-orange-600/30 flex items-center justify-center">
+                                        <i class="fab fa-youtube text-lg text-red-400"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium truncate">Tech News Recap #47</p>
+                                        <p class="text-xs text-dark-200">@TechVibes • YouTube Shorts</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-xs text-brand-300">12:30 PM</p>
+                                        <p class="text-[0.6rem] text-dark-300">EST</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 rounded-xl bg-dark-800/50 border border-dark-500/20">
+                                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-brand-600/30 to-purple-600/30 flex items-center justify-center">
+                                        <i class="fab fa-tiktok text-lg"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium truncate">Recipe Hack: 60s Pasta</p>
+                                        <p class="text-xs text-dark-200">@QuickBites • TikTok</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-xs text-brand-300">5:00 PM</p>
+                                        <p class="text-[0.6rem] text-dark-300">EST</p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Download Button -->
-                <div class="text-center">
-                    <button id="downloadBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg transition duration-300 ease-in-out transform hover:scale-105 hidden">
-                        Ներբեռնել Արդյունքները
-                    </button>
+                <!-- PIPELINE TAB -->
+                <div id="tab-pipeline" class="tab-content hidden">
+                    <div class="grid grid-cols-5 gap-3 mb-6">
+                        <div class="glass-card rounded-2xl p-4 text-center border-t-2 border-t-dark-300">
+                            <p class="text-2xl font-bold">8</p>
+                            <p class="text-xs text-dark-200 mt-1">Sourcing</p>
+                        </div>
+                        <div class="glass-card rounded-2xl p-4 text-center border-t-2 border-t-brand-500">
+                            <p class="text-2xl font-bold text-brand-300">5</p>
+                            <p class="text-xs text-dark-200 mt-1">Scripting</p>
+                        </div>
+                        <div class="glass-card rounded-2xl p-4 text-center border-t-2 border-t-neon-yellow">
+                            <p class="text-2xl font-bold text-neon-yellow">3</p>
+                            <p class="text-xs text-dark-200 mt-1">Generating</p>
+                        </div>
+                        <div class="glass-card rounded-2xl p-4 text-center border-t-2 border-t-neon-cyan">
+                            <p class="text-2xl font-bold text-neon-cyan">4</p>
+                            <p class="text-xs text-dark-200 mt-1">Reviewing</p>
+                        </div>
+                        <div class="glass-card rounded-2xl p-4 text-center border-t-2 border-t-neon-green">
+                            <p class="text-2xl font-bold text-neon-green">12</p>
+                            <p class="text-xs text-dark-200 mt-1">Ready</p>
+                        </div>
+                    </div>
+
+                    <!-- Pipeline Table -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-dark-500/30 flex items-center justify-between">
+                            <h3 class="font-semibold">Content Pipeline</h3>
+                            <div class="flex gap-2">
+                                <select class="text-xs rounded-lg border border-dark-500/30 px-3 py-1.5 focus:outline-none">
+                                    <option>All Stages</option>
+                                    <option>Sourcing</option>
+                                    <option>Scripting</option>
+                                    <option>Generating</option>
+                                    <option>Reviewing</option>
+                                    <option>Ready</option>
+                                </select>
+                                <select class="text-xs rounded-lg border border-dark-500/30 px-3 py-1.5 focus:outline-none">
+                                    <option>All Platforms</option>
+                                    <option>TikTok</option>
+                                    <option>YouTube Shorts</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr class="border-b border-dark-500/30 text-xs text-dark-200 uppercase tracking-wider">
+                                        <th class="text-left px-5 py-3">Content</th>
+                                        <th class="text-left px-5 py-3">Platform</th>
+                                        <th class="text-left px-5 py-3">Stage</th>
+                                        <th class="text-left px-5 py-3">Resolution</th>
+                                        <th class="text-left px-5 py-3">Duration</th>
+                                        <th class="text-left px-5 py-3">Copyright</th>
+                                        <th class="text-left px-5 py-3">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pipeline-table">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TRENDS TAB -->
+                <div id="tab-trends" class="tab-content hidden">
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-fire text-neon-orange"></i>
+                                <h3 class="font-semibold">Trending Topics</h3>
+                            </div>
+                            <div class="space-y-2" id="trending-topics">
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-music text-neon-pink"></i>
+                                <h3 class="font-semibold">Viral Audios</h3>
+                            </div>
+                            <div class="space-y-2" id="viral-audios">
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-hashtag text-neon-cyan"></i>
+                                <h3 class="font-semibold">Top Hashtags</h3>
+                            </div>
+                            <div class="space-y-2" id="top-hashtags">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trend Chart -->
+                    <div class="glass-card rounded-2xl p-5 mb-6">
+                        <h3 class="font-semibold mb-4">Trend Velocity (Last 48 Hours)</h3>
+                        <canvas id="trendChart" height="120"></canvas>
+                    </div>
+
+                    <!-- Keyword Opportunities -->
+                    <div class="glass-card rounded-2xl p-5">
+                        <h3 class="font-semibold mb-4">Keyword Opportunities</h3>
+                        <div class="grid grid-cols-4 gap-3" id="keyword-grid">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ACCOUNTS TAB -->
+                <div id="tab-accounts" class="tab-content hidden">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold">Connected Accounts</h3>
+                            <p class="text-xs text-dark-200 mt-1">Manage your brand accounts across platforms</p>
+                        </div>
+                        <button onclick="openAddAccountModal()" class="px-4 py-2 bg-gradient-to-r from-brand-600 to-purple-600 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            <span>Add Account</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4" id="accounts-grid">
+                    </div>
+                </div>
+
+                <!-- QUEUE TAB -->
+                <div id="tab-queue" class="tab-content hidden">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold">Post Queue & Calendar</h3>
+                            <p class="text-xs text-dark-200 mt-1">Scheduled content with anti-spam stagger intervals</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="px-3 py-1.5 text-xs rounded-lg bg-brand-500/20 text-brand-300 border border-brand-500/30">Today</button>
+                            <button class="px-3 py-1.5 text-xs rounded-lg text-dark-200 border border-dark-500/30 hover:bg-dark-600/50">Tomorrow</button>
+                            <button class="px-3 py-1.5 text-xs rounded-lg text-dark-200 border border-dark-500/30 hover:bg-dark-600/50">This Week</button>
+                        </div>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="glass-card rounded-2xl p-5 mb-6">
+                        <h3 class="font-semibold mb-4">Today's Schedule — <span class="text-brand-300">Dec 19, 2024</span></h3>
+                        <div class="relative" id="queue-timeline">
+                        </div>
+                    </div>
+
+                    <!-- Anti-Spam Monitor -->
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-clock text-neon-yellow"></i>
+                                <h4 class="font-medium text-sm">Stagger Compliance</h4>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">Min interval</span>
+                                    <span class="text-neon-green">90 min ✓</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">Posts/account/day</span>
+                                    <span class="text-neon-green">≤ 3 ✓</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">Duplicate check</span>
+                                    <span class="text-neon-green">Clean ✓</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-globe text-neon-cyan"></i>
+                                <h4 class="font-medium text-sm">Peak Windows</h4>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">TikTok Peak</span>
+                                    <span>7-9 AM, 7-11 PM</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">YT Shorts Peak</span>
+                                    <span>12-3 PM, 5-8 PM</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">Target TZ</span>
+                                    <span>EST (UTC-5)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fas fa-chart-bar text-neon-pink"></i>
+                                <h4 class="font-medium text-sm">Queue Stats</h4>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">Scheduled today</span>
+                                    <span class="font-medium">8 posts</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">Pending approval</span>
+                                    <span class="text-neon-yellow font-medium">2 posts</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-dark-200">Posted today</span>
+                                    <span class="text-neon-green font-medium">5 posts</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SAFETY TAB -->
+                <div id="tab-safety" class="tab-content hidden">
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="glass-card rounded-2xl p-5 glow-green">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-neon-green/10 flex items-center justify-center">
+                                    <i class="fas fa-copyright text-neon-green text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold">Copyright Triple-Check</h3>
+                                    <p class="text-xs text-neon-green">All Clear</p>
+                                </div>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Audio licensing verified</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Visual assets cleared</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Watermark scan: None detected</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Fair use assessment: Passed</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5 glow-green">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-neon-green/10 flex items-center justify-center">
+                                    <i class="fas fa-ban text-neon-green text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold">Anti-Spam Monitor</h3>
+                                    <p class="text-xs text-neon-green">Compliant</p>
+                                </div>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>No repetitive title templates</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>90-min stagger enforced</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>No simultaneous cross-posts</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Rate limits respected</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5 glow-green">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-neon-green/10 flex items-center justify-center">
+                                    <i class="fas fa-star text-neon-green text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold">Quality Threshold</h3>
+                                    <p class="text-xs text-neon-green">All Passing</p>
+                                </div>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Resolution ≥ 1080p verified</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Caption placement: Safe zone</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Aspect ratio: 9:16 confirmed</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-check-circle text-neon-green"></i>
+                                    <span>Duration: 15-50s range</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Safety Log -->
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold">Safety Audit Log</h3>
+                            <span class="text-xs text-dark-200">Last 24 hours</span>
+                        </div>
+                        <div class="space-y-2" id="safety-log">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JSON PAYLOAD TAB -->
+                <div id="tab-json" class="tab-content hidden">
+                    <div class="glass-card rounded-2xl p-5 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold">API Payload Generator</h3>
+                            <div class="flex gap-2">
+                                <button onclick="generatePayload()" class="px-4 py-2 bg-gradient-to-r from-brand-600 to-purple-600 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-2">
+                                    <i class="fas fa-sync-alt"></i>
+                                    <span>Generate Payload</span>
+                                </button>
+                                <button onclick="copyPayload()" class="px-4 py-2 border border-dark-500/30 rounded-xl text-sm hover:bg-dark-600/50 transition-colors flex items-center gap-2">
+                                    <i class="fas fa-copy"></i>
+                                    <span>Copy JSON</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="bg-dark-950 rounded-xl p-5 border border-dark-500/20 overflow-x-auto">
+                            <pre id="json-output" class="text-sm font-mono text-dark-100 whitespace-pre"></pre>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="glass-card rounded-2xl p-5">
+                            <h3 class="font-semibold mb-4">Webhook Configuration</h3>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="text-xs text-dark-200 mb-1 block">Webhook URL (Make.com / Zapier)</label>
+                                    <input type="url" value="https://hook.us1.make.com/x8k2m9..." class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-dark-200 mb-1 block">Fallback Action</label>
+                                    <select class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                                        <option>Send notification for manual approval</option>
+                                        <option>Queue for next available slot</option>
+                                        <option>Hold and alert admin</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" checked class="rounded border-dark-500/30">
+                                    <label class="text-xs text-dark-200">Include thumbnail in payload</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <h3 class="font-semibold mb-4">API Status</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-3 rounded-xl bg-dark-800/50">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fab fa-tiktok text-lg"></i>
+                                        <span class="text-sm">TikTok Content API</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-2 h-2 rounded-full bg-neon-green pulse-dot"></div>
+                                        <span class="text-xs text-neon-green">Connected</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between p-3 rounded-xl bg-dark-800/50">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fab fa-youtube text-lg text-red-400"></i>
+                                        <span class="text-sm">YouTube Data API v3</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-2 h-2 rounded-full bg-neon-green pulse-dot"></div>
+                                        <span class="text-xs text-neon-green">Connected</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between p-3 rounded-xl bg-dark-800/50">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-plug text-lg text-neon-cyan"></i>
+                                        <span class="text-sm">Make.com Webhook</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-2 h-2 rounded-full bg-neon-yellow pulse-dot"></div>
+                                        <span class="text-xs text-neon-yellow">Standby</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
 
+    <!-- Create Content Modal -->
+    <div id="create-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeCreateModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl glass rounded-2xl p-6 slide-in max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold">Create New Content</h3>
+                <button onclick="closeCreateModal()" class="p-2 rounded-lg hover:bg-dark-600/50 transition-colors">
+                    <i class="fas fa-times text-dark-200"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs text-dark-200 mb-1 block">Content Title</label>
+                        <input id="new-title" type="text" placeholder="Enter video title..." class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                    </div>
+                    <div>
+                        <label class="text-xs text-dark-200 mb-1 block">Platform</label>
+                        <select id="new-platform" class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                            <option>TikTok</option>
+                            <option>YouTube Shorts</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-dark-200 mb-1 block">Target Account</label>
+                    <select id="new-account" class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                        <option>@TechVibes</option>
+                        <option>@MindsetDaily</option>
+                        <option>@QuickBites</option>
+                        <option>@FitLife</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-dark-200 mb-1 block">Hook Variations (3 required)</label>
+                    <div class="space-y-2">
+                        <input type="text" placeholder="Hook 1: Question-based..." class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                        <input type="text" placeholder="Hook 2: Statement-based..." class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                        <input type="text" placeholder="Hook 3: Curiosity gap..." class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs text-dark-200 mb-1 block">Description / Caption</label>
+                        <textarea id="new-desc" rows="3" placeholder="SEO-optimized description..." class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50 resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="text-xs text-dark-200 mb-1 block">Hashtags (5-8)</label>
+                        <textarea id="new-tags" rows="3" placeholder="#AI #TechViral #Shorts..." class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50 resize-none"></textarea>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="text-xs text-dark-200 mb-1 block">Scheduled Time</label>
+                        <input type="datetime-local" class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                    </div>
+                    <div>
+                        <label class="text-xs text-dark-200 mb-1 block">Video Source</label>
+                        <select class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                            <option>AI Generate (Runway)</option>
+                            <option>AI Generate (InVideo)</option>
+                            <option>Upload File</option>
+                            <option>CC/Creative Commons</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-dark-200 mb-1 block">Aspect Ratio</label>
+                        <select class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                            <option>9:16 (Vertical)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 p-3 rounded-xl bg-dark-800/50 border border-dark-500/20">
+                    <input type="checkbox" checked class="rounded">
+                    <span class="text-xs text-dark-200">Run copyright triple-check before queuing</span>
+                    <input type="checkbox" checked class="rounded ml-auto">
+                    <span class="text-xs text-dark-200">Apply quality threshold (≥1080p)</span>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="addToPipeline()" class="flex-1 px-4 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity">
+                        <i class="fas fa-plus mr-2"></i>Add to Pipeline
+                    </button>
+                    <button onclick="closeCreateModal()" class="px-4 py-2.5 border border-dark-500/30 rounded-xl text-sm hover:bg-dark-600/50 transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Account Modal -->
+    <div id="account-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAddAccountModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md glass rounded-2xl p-6 slide-in">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold">Add Account</h3>
+                <button onclick="closeAddAccountModal()" class="p-2 rounded-lg hover:bg-dark-600/50 transition-colors">
+                    <i class="fas fa-times text-dark-200"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-dark-200 mb-1 block">Platform</label>
+                    <select id="acc-platform" class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                        <option>TikTok</option>
+                        <option>YouTube</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-dark-200 mb-1 block">Account Handle</label>
+                    <input id="acc-handle" type="text" placeholder="@youraccount" class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                </div>
+                <div>
+                    <label class="text-xs text-dark-200 mb-1 block">Display Name</label>
+                    <input id="acc-name" type="text" placeholder="Brand Name" class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                </div>
+                <div>
+                    <label class="text-xs text-dark-200 mb-1 block">Niche</label>
+                    <select id="acc-niche" class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                        <option>Tech & AI</option>
+                        <option>Motivation & Mindset</option>
+                        <option>Food & Recipes</option>
+                        <option>Fitness & Health</option>
+                        <option>Entertainment</option>
+                        <option>Education</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-dark-200 mb-1 block">Timezone</label>
+                    <select class="w-full px-3 py-2 rounded-lg border border-dark-500/30 text-sm focus:outline-none focus:border-brand-500/50">
+                        <option>EST (UTC-5)</option>
+                        <option>PST (UTC-8)</option>
+                        <option>GMT (UTC+0)</option>
+                        <option>CET (UTC+1)</option>
+                        <option>IST (UTC+5:30)</option>
+                    </select>
+                </div>
+                <button onclick="addAccount()" class="w-full px-4 py-2.5 bg-gradient-to-r from-brand-600 to-purple-600 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity">
+                    <i class="fas fa-link mr-2"></i>Connect Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 hidden">
+        <div class="glass rounded-xl px-5 py-3 flex items-center gap-3 slide-in glow">
+            <i id="toast-icon" class="fas fa-check-circle text-neon-green"></i>
+            <span id="toast-msg" class="text-sm">Action completed</span>
+        </div>
+    </div>
+
     <script>
-        // --- Configuration ---
-        const JINA_READER_API = 'https://r.jina.ai/';
-        const API_PROBE_PATHS = ['/api', '/api/v1', '/api/v2', '/v3', '/rest', '/graphql', '/rpc', '/webapi', '/api/docs', '/swagger.json', '/openapi.json'];
-        const WEBHOOK_PROBE_PATHS = ['/webhook', '/webhooks', '/hooks', '/callback'];
-        
-        // --- DOM Elements ---
-        const urlInput = document.getElementById('urlInput');
-        const scanBtn = document.getElementById('scanBtn');
-        const statusMessage = document.getElementById('statusMessage');
-        const errorMessage = document.getElementById('errorMessage');
-        const resultsSection = document.getElementById('resultsSection');
-        const apiLinks = document.getElementById('apiLinks');
-        const webhookLinks = document.getElementById('webhookLinks');
-        const copyApiBtn = document.getElementById('copyApiBtn');
-        const copyWebhookBtn = document.getElementById('copyWebhookBtn');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const progressBarContainer = document.getElementById('progressBarContainer');
-        const progressBar = document.getElementById('progressBar');
-        const progressText = document.getElementById('progressText');
+        // ===== DATA =====
+        const pipelineData = [
+            { title: "5 AI Tools That Will Blow Your Mind", platform: "YouTube Shorts", account: "@TechVibes", stage: "Ready", resolution: "1080p", duration: "32s", copyright: "Cleared", color: "neon-green" },
+            { title: "Morning Routine of a CEO", platform: "TikTok", account: "@MindsetDaily", stage: "Reviewing", resolution: "1080p", duration: "28s", copyright: "Cleared", color: "neon-cyan" },
+            { title: "60-Second Pasta Hack", platform: "TikTok", account: "@QuickBites", stage: "Generating", resolution: "1080p", duration: "45s", copyright: "Pending", color: "neon-yellow" },
+            { title: "Deadlift Form Check", platform: "YouTube Shorts", account: "@FitLife", stage: "Scripting", resolution: "—", duration: "—", copyright: "—", color: "brand-400" },
+            { title: "iPhone 16 Hidden Features", platform: "TikTok", account: "@TechVibes", stage: "Ready", resolution: "1080p", duration: "38s", copyright: "Cleared", color: "neon-green" },
+            { title: "Stoic Philosophy in 30s", platform: "YouTube Shorts", account: "@MindsetDaily", stage: "Reviewing", resolution: "1080p", duration: "30s", copyright: "Cleared", color: "neon-cyan" },
+            { title: "Viral Ramen Recipe", platform: "TikTok", account: "@QuickBites", stage: "Sourcing", resolution: "—", duration: "—", copyright: "Scanning", color: "dark-200" },
+            { title: "3 Exercises for Abs", platform: "YouTube Shorts", account: "@FitLife", stage: "Generating", resolution: "1080p", duration: "42s", copyright: "Pending", color: "neon-yellow" },
+            { title: "ChatGPT vs Gemini 2025", platform: "TikTok", account: "@TechVibes", stage: "Ready", resolution: "1080p", duration: "48s", copyright: "Cleared", color: "neon-green" },
+            { title: "What If You Stopped Sugar?", platform: "TikTok", account: "@FitLife", stage: "Scripting", resolution: "—", duration: "—", copyright: "—", color: "brand-400" },
+        ];
 
-        // --- State ---
-        let foundApiLinks = new Set();
-        let foundWebhookLinks = new Set();
-        let progressInterval = null;
+        const accountsData = [
+            { handle: "@TechVibes", name: "Tech Vibes", platform: "TikTok", niche: "Tech & AI", followers: "1.2M", posts: 89, status: "active", icon: "fab fa-tiktok", color: "from-brand-600 to-purple-600" },
+            { handle: "@TechVibes", name: "Tech Vibes", platform: "YouTube", niche: "Tech & AI", followers: "845K", posts: 67, status: "active", icon: "fab fa-youtube", color: "from-red-600 to-orange-600" },
+            { handle: "@MindsetDaily", name: "Mindset Daily", platform: "TikTok", niche: "Motivation", followers: "678K", posts: 124, status: "active", icon: "fab fa-tiktok", color: "from-brand-600 to-purple-600" },
+            { handle: "@MindsetDaily", name: "Mindset Daily", platform: "YouTube", niche: "Motivation", followers: "432K", posts: 56, status: "active", icon: "fab fa-youtube", color: "from-red-600 to-orange-600" },
+            { handle: "@QuickBites", name: "Quick Bites", platform: "TikTok", niche: "Food & Recipes", followers: "2.1M", posts: 203, status: "active", icon: "fab fa-tiktok", color: "from-brand-600 to-purple-600" },
+            { handle: "@FitLife", name: "Fit Life", platform: "YouTube", niche: "Fitness", followers: "567K", posts: 91, status: "active", icon: "fab fa-youtube", color: "from-red-600 to-orange-600" },
+        ];
 
-        // --- Event Listeners ---
-        scanBtn.addEventListener('click', handleScan);
-        urlInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') handleScan();
-        });
-        copyApiBtn.addEventListener('click', () => copyToClipboard(Array.from(foundApiLinks).join('\n'), copyApiBtn));
-        copyWebhookBtn.addEventListener('click', () => copyToClipboard(Array.from(foundWebhookLinks).join('\n'), copyWebhookBtn));
-        downloadBtn.addEventListener('click', downloadResults);
+        const trendingTopics = [
+            { topic: "AI Agents 2025", spike: "+340%", heat: 95 },
+            { topic: "Winter Solstice Content", spike: "+210%", heat: 82 },
+            { topic: "Year in Review Compilations", spike: "+180%", heat: 78 },
+            { topic: "Sourdough Renaissance", spike: "+150%", heat: 71 },
+            { topic: "Cold Plunge Benefits", spike: "+120%", heat: 65 },
+        ];
 
-        /**
-         * Main function to orchestrate the scan.
-         */
-        async function handleScan() {
-            let url = urlInput.value.trim();
-            if (!url) {
-                showError("Խնդրում ենք մուտքագրել կայքի URL հասցեն։");
+        const viralAudios = [
+            { name: "Original Sound - @creator", uses: "2.3M", trend: "up" },
+            { name: "Oh No (Remix)", uses: "1.8M", trend: "up" },
+            { name: "Aesthetic Lo-Fi Beat", uses: "1.2M", trend: "stable" },
+            { name: "Dramatic Orchestra Hit", uses: "980K", trend: "up" },
+            { name: "Funny Narrator Voice", uses: "870K", trend: "up" },
+        ];
+
+        const topHashtags = [
+            { tag: "#fyp", posts: "892B", relevance: 98 },
+            { tag: "#viral", posts: "456B", relevance: 95 },
+            { tag: "#AI", posts: "12B", relevance: 92 },
+            { tag: "#tech", posts: "34B", relevance: 88 },
+            { tag: "#motivation", posts: "78B", relevance: 85 },
+            { tag: "#recipe", posts: "23B", relevance: 82 },
+            { tag: "#fitness", posts: "45B", relevance: 80 },
+            { tag: "#shorts", posts: "234B", relevance: 96 },
+        ];
+
+        const keywords = [
+            { word: "AI tools 2025", volume: "2.1M", difficulty: "Low", opportunity: "High" },
+            { word: "quick recipes", volume: "1.8M", difficulty: "Medium", opportunity: "High" },
+            { word: "morning routine", volume: "3.4M", difficulty: "High", opportunity: "Medium" },
+            { word: "home workout", volume: "2.7M", difficulty: "Medium", opportunity: "High" },
+            { word: "tech review", volume: "1.5M", difficulty: "Low", opportunity: "High" },
+            { word: "mindset shift", volume: "890K", difficulty: "Low", opportunity: "Very High" },
+            { word: "meal prep", volume: "1.2M", difficulty: "Medium", opportunity: "Medium" },
+            { word: "productivity hack", volume: "1.1M", difficulty: "Low", opportunity: "High" },
+        ];
+
+        const queueTimeline = [
+            { time: "7:00 AM", title: "Morning Motivation Clip", account: "@MindsetDaily", platform: "TikTok", status: "posted", icon: "fab fa-tiktok" },
+            { time: "9:00 AM", title: "AI News Flash #12", account: "@TechVibes", platform: "TikTok", status: "posted", icon: "fab fa-tiktok" },
+            { time: "11:00 AM", title: "Deadlift Tutorial", account: "@FitLife", platform: "YouTube Shorts", status: "posted", icon: "fab fa-youtube" },
+            { time: "12:30 PM", title: "Tech News Recap #47", account: "@TechVibes", platform: "YouTube Shorts", status: "pending", icon: "fab fa-youtube" },
+            { time: "2:30 PM", title: "Stoic Quote of the Day", account: "@MindsetDaily", platform: "TikTok", status: "scheduled", icon: "fab fa-tiktok" },
+            { time: "5:00 PM", title: "Recipe Hack: 60s Pasta", account: "@QuickBites", platform: "TikTok", status: "scheduled", icon: "fab fa-tiktok" },
+            { time: "7:00 PM", title: "Evening Workout Flow", account: "@FitLife", platform: "YouTube Shorts", status: "scheduled", icon: "fab fa-youtube" },
+            { time: "9:00 PM", title: "Top 3 Gadgets This Week", account: "@TechVibes", platform: "TikTok", status: "scheduled", icon: "fab fa-tiktok" },
+        ];
+
+        const safetyLog = [
+            { time: "14:32", action: "Copyright triple-check passed", detail: "Video: '5 AI Tools' — Audio: CC-BY-4.0, Visuals: AI-generated original", status: "pass" },
+            { time: "14:15", action: "Quality threshold check passed", detail: "Video: 'Morning Routine' — 1080p, 9:16, captions in safe zone", status: "pass" },
+            { time: "13:48", action: "Anti-spam stagger verified", detail: "Gap between posts: 120 min (threshold: 90 min)", status: "pass" },
+            { time: "12:30", action: "Watermark scan completed", detail: "Video: '60-Second Pasta' — No watermarks detected", status: "pass" },
+            { time: "11:15", action: "Duplicate content check", detail: "No identical videos across accounts", status: "pass" },
+            { time: "10:02", action: "Title template diversity check", detail: "Last 10 titles: All unique structures", status: "pass" },
+            { time: "09:00", action: "Copyright triple-check passed", detail: "Video: 'Morning Motivation' — All assets cleared", status: "pass" },
+            { time: "08:45", action: "Resolution check flagged", detail: "Video: 'Old Clip v2' — 720p detected, flagged for revision", status: "flag" },
+        ];
+
+        // ===== RENDER FUNCTIONS =====
+        function renderPipelineTable() {
+            const tbody = document.getElementById('pipeline-table');
+            tbody.innerHTML = pipelineData.map(item => `
+                <tr class="border-b border-dark-500/20 hover:bg-dark-700/30 transition-colors">
+                    <td class="px-5 py-3">
+                        <div>
+                            <p class="font-medium text-sm">${item.title}</p>
+                            <p class="text-xs text-dark-200">${item.account}</p>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3">
+                        <span class="text-xs px-2 py-1 rounded-lg ${item.platform === 'TikTok' ? 'bg-brand-500/10 text-brand-300' : 'bg-red-500/10 text-red-300'}">
+                            <i class="${item.platform === 'TikTok' ? 'fab fa-tiktok' : 'fab fa-youtube'} mr-1"></i>
+                            ${item.platform}
+                        </span>
+                    </td>
+                    <td class="px-5 py-3">
+                        <span class="status-badge px-2 py-1 rounded-full font-medium uppercase text-${item.color} bg-${item.color}/10">${item.stage}</span>
+                    </td>
+                    <td class="px-5 py-3 text-xs text-dark-200">${item.resolution}</td>
+                    <td class="px-5 py-3 text-xs text-dark-200">${item.duration}</td>
+                    <td class="px-5 py-3">
+                        <span class="text-xs ${item.copyright === 'Cleared' ? 'text-neon-green' : item.copyright === 'Pending' || item.copyright === 'Scanning' ? 'text-neon-yellow' : 'text-dark-300'}">
+                            <i class="fas ${item.copyright === 'Cleared' ? 'fa-check-circle' : item.copyright === 'Pending' || item.copyright === 'Scanning' ? 'fa-clock' : 'fa-minus-circle'} mr-1"></i>
+                            ${item.copyright}
+                        </span>
+                    </td>
+                    <td class="px-5 py-3">
+                        <div class="flex gap-1">
+                            <button class="p-1.5 rounded-lg hover:bg-dark-600/50 transition-colors text-dark-200 hover:text-brand-300" title="Edit">
+                                <i class="fas fa-pen text-xs"></i>
+                            </button>
+                            <button class="p-1.5 rounded-lg hover:bg-dark-600/50 transition-colors text-dark-200 hover:text-neon-green" title="Queue">
+                                <i class="fas fa-paper-plane text-xs"></i>
+                            </button>
+                            <button class="p-1.5 rounded-lg hover:bg-dark-600/50 transition-colors text-dark-200 hover:text-neon-red" title="Delete">
+                                <i class="fas fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderAccounts() {
+            const grid = document.getElementById('accounts-grid');
+            grid.innerHTML = accountsData.map(acc => `
+                <div class="glass-card rounded-2xl p-5 hover-lift">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${acc.color} flex items-center justify-center">
+                                <i class="${acc.icon} text-xl text-white"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">${acc.name}</h4>
+                                <p class="text-xs text-dark-200">${acc.handle} • ${acc.platform}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-2 h-2 rounded-full bg-neon-green pulse-dot"></div>
+                            <span class="text-[0.65rem] text-neon-green uppercase tracking-wider">Active</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 mb-4">
+                        <div class="text-center p-2 rounded-lg bg-dark-800/50">
+                            <p class="text-sm font-bold">${acc.followers}</p>
+                            <p class="text-[0.6rem] text-dark-200">Followers</p>
+                        </div>
+                        <div class="text-center p-2 rounded-lg bg-dark-800/50">
+                            <p class="text-sm font-bold">${acc.posts}</p>
+                            <p class="text-[0.6rem] text-dark-200">Posts</p>
+                        </div>
+                        <div class="text-center p-2 rounded-lg bg-dark-800/50">
+                            <p class="text-sm font-bold">${acc.niche.split(' ')[0]}</p>
+                            <p class="text-[0.6rem] text-dark-200">Niche</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-brand-500/10 text-brand-300 hover:bg-brand-500/20 transition-colors">
+                            <i class="fas fa-cog mr-1"></i>Settings
+                        </button>
+                        <button class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-dark-700/50 text-dark-200 hover:bg-dark-600/50 transition-colors">
+                            <i class="fas fa-chart-bar mr-1"></i>Analytics
+                        </button>
+                        <button class="px-3 py-1.5 text-xs rounded-lg bg-dark-700/50 text-neon-red hover:bg-neon-red/10 transition-colors">
+                            <i class="fas fa-unlink"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderTrends() {
+            document.getElementById('trending-topics').innerHTML = trendingTopics.map(t => `
+                <div class="flex items-center justify-between p-2 rounded-lg hover:bg-dark-800/50 transition-colors">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-neon-orange/10 flex items-center justify-center">
+                            <i class="fas fa-fire text-neon-orange text-xs"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium">${t.topic}</p>
+                            <div class="w-20 h-1 bg-dark-700 rounded-full mt-1">
+                                <div class="h-full bg-gradient-to-r from-neon-orange to-neon-yellow rounded-full" style="width: ${t.heat}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="text-xs text-neon-green font-medium">${t.spike}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('viral-audios').innerHTML = viralAudios.map(a => `
+                <div class="flex items-center justify-between p-2 rounded-lg hover:bg-dark-800/50 transition-colors">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-neon-pink/10 flex items-center justify-center">
+                            <i class="fas fa-music text-neon-pink text-xs"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium">${a.name}</p>
+                            <p class="text-[0.65rem] text-dark-200">${a.uses} uses</p>
+                        </div>
+                    </div>
+                    <i class="fas fa-arrow-${a.trend === 'up' ? 'up text-neon-green' : 'right text-dark-300'} text-xs"></i>
+                </div>
+            `).join('');
+
+            document.getElementById('top-hashtags').innerHTML = topHashtags.map(h => `
+                <div class="flex items-center justify-between p-2 rounded-lg hover:bg-dark-800/50 transition-colors">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-mono text-neon-cyan">${h.tag}</span>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-dark-100">${h.posts}</p>
+                        <p class="text-[0.6rem] text-dark-300">relevance: ${h.relevance}%</p>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('keyword-grid').innerHTML = keywords.map(k => `
+                <div class="p-3 rounded-xl bg-dark-800/50 border border-dark-500/20 hover-lift">
+                    <p class="text-sm font-medium mb-2">${k.word}</p>
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[0.65rem]">
+                            <span class="text-dark-200">Volume</span>
+                            <span>${k.volume}</span>
+                        </div>
+                        <div class="flex justify-between text-[0.65rem]">
+                            <span class="text-dark-200">Difficulty</span>
+                            <span class="${k.difficulty === 'Low' ? 'text-neon-green' : k.difficulty === 'Medium' ? 'text-neon-yellow' : 'text-neon-red'}">${k.difficulty}</span>
+                        </div>
+                        <div class="flex justify-between text-[0.65rem]">
+                            <span class="text-dark-200">Opportunity</span>
+                            <span class="${k.opportunity.includes('High') ? 'text-neon-green' : 'text-neon-yellow'}">${k.opportunity}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderQueueTimeline() {
+            const container = document.getElementById('queue-timeline');
+            container.innerHTML = queueTimeline.map((item, i) => `
+                <div class="flex gap-4 ${i < queueTimeline.length - 1 ? 'pb-6' : ''}">
+                    <div class="flex flex-col items-center">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                            item.status === 'posted' ? 'bg-neon-green/10 border border-neon-green/30' :
+                            item.status === 'pending' ? 'bg-neon-yellow/10 border border-neon-yellow/30' :
+                            'bg-dark-700/50 border border-dark-500/30'
+                        }">
+                            <i class="${item.icon} ${
+                                item.status === 'posted' ? 'text-neon-green' :
+                                item.status === 'pending' ? 'text-neon-yellow' :
+                                'text-dark-200'
+                            }"></i>
+                        </div>
+                        ${i < queueTimeline.length - 1 ? '<div class="w-0.5 flex-1 timeline-line mt-2"></div>' : ''}
+                    </div>
+                    <div class="flex-1 pb-2">
+                        <div class="flex items-center gap-3 mb-1">
+                            <span class="text-sm font-medium text-brand-300">${item.time}</span>
+                            <span class="status-badge px-2 py-0.5 rounded-full uppercase font-medium ${
+                                item.status === 'posted' ? 'bg-neon-green/10 text-neon-green' :
+                                item.status === 'pending' ? 'bg-neon-yellow/10 text-neon-yellow' :
+                                'bg-dark-600/50 text-dark-200'
+                            }">${item.status}</span>
+                        </div>
+                        <p class="text-sm font-medium">${item.title}</p>
+                        <p class="text-xs text-dark-200">${item.account} • ${item.platform}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderSafetyLog() {
+            document.getElementById('safety-log').innerHTML = safetyLog.map(log => `
+                <div class="flex items-start gap-3 p-3 rounded-xl ${log.status === 'pass' ? 'bg-dark-800/30' : 'bg-neon-yellow/5 border border-neon-yellow/20'}">
+                    <div class="w-8 h-8 rounded-lg ${log.status === 'pass' ? 'bg-neon-green/10' : 'bg-neon-yellow/10'} flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <i class="fas ${log.status === 'pass' ? 'fa-check-circle text-neon-green' : 'fa-exclamation-triangle text-neon-yellow'} text-xs"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium">${log.action}</p>
+                            <span class="text-[0.65rem] text-dark-300">${log.time}</span>
+                        </div>
+                        <p class="text-xs text-dark-200 mt-0.5">${log.detail}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ===== CHARTS =====
+        function initCharts() {
+            // Performance Chart
+            const perfCtx = document.getElementById('performanceChart').getContext('2d');
+            new Chart(perfCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [
+                        {
+                            label: 'Views',
+                            data: [120000, 185000, 240000, 195000, 310000, 420000, 380000],
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#6366f1',
+                        },
+                        {
+                            label: 'Engagement',
+                            data: [8500, 12000, 15000, 11000, 19000, 28000, 24000],
+                            borderColor: '#22c55e',
+                            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#22c55e',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(51, 65, 85, 0.3)' } },
+                        y: { ticks: { color: '#64748b', callback: v => v >= 1000 ? (v/1000)+'K' : v }, grid: { color: 'rgba(51, 65, 85, 0.3)' } }
+                    }
+                }
+            });
+
+            // Platform Chart
+            const platCtx = document.getElementById('platformChart').getContext('2d');
+            new Chart(platCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['TikTok', 'YouTube Shorts'],
+                    datasets: [{
+                        data: [62, 38],
+                        backgroundColor: ['#6366f1', '#ef4444'],
+                        borderWidth: 0,
+                        hoverOffset: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: '65%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 15 } }
+                    }
+                }
+            });
+
+            // Trend Chart
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            const trendLabels = [];
+            const trendData1 = [];
+            const trendData2 = [];
+            const trendData3 = [];
+            for (let i = 0; i < 48; i++) {
+                trendLabels.push(i % 6 === 0 ? `${i}h` : '');
+                trendData1.push(Math.floor(30 + Math.random() * 70 + (i > 30 ? 40 : 0)));
+                trendData2.push(Math.floor(20 + Math.random() * 50 + (i > 20 ? 30 : 0)));
+                trendData3.push(Math.floor(10 + Math.random() * 40));
+            }
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: trendLabels,
+                    datasets: [
+                        { label: 'AI & Tech', data: trendData1, borderColor: '#6366f1', tension: 0.4, pointRadius: 0, borderWidth: 2 },
+                        { label: 'Motivation', data: trendData2, borderColor: '#22c55e', tension: 0.4, pointRadius: 0, borderWidth: 2 },
+                        { label: 'Food & Recipes', data: trendData3, borderColor: '#f97316', tension: 0.4, pointRadius: 0, borderWidth: 2 },
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(51, 65, 85, 0.2)' } },
+                        y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(51, 65, 85, 0.2)' } }
+                    }
+                }
+            });
+        }
+
+        // ===== JSON PAYLOAD =====
+        function generatePayload() {
+            const payload = {
+                account_id: "@TechVibes",
+                platform: "TikTok",
+                video_url: "s3://autoclip-bucket/renders/2024-12-19/ai-tools-blow-mind_1080x1920.mp4",
+                title: "5 AI Tools That Will Blow Your Mind 🤯",
+                description: "These AI tools are absolutely insane. Number 3 will change how you work forever. Save this for later! 👇",
+                tags: ["#AI", "#AITools", "#TechVibes", "#Productivity", "#fyp", "#viral", "#techtok", "#2025"],
+                scheduled_time: "2024-12-19T17:00:00-05:00",
+                metadata: {
+                    resolution: "1080x1920",
+                    aspect_ratio: "9:16",
+                    duration_seconds: 32,
+                    captions_applied: true,
+                    copyright_status: "CLEARED",
+                    quality_score: 94,
+                    hook_variations: [
+                        "5 AI Tools That Will Blow Your Mind 🤯",
+                        "Stop What You're Doing — These AI Tools Are INSANE",
+                        "I Tested 20 AI Tools So You Don't Have To (Top 5)"
+                    ]
+                },
+                compliance: {
+                    copyright_triple_check: "PASSED",
+                    anti_spam_check: "PASSED",
+                    quality_threshold: "PASSED",
+                    watermark_scan: "CLEAN"
+                }
+            };
+            document.getElementById('json-output').textContent = JSON.stringify(payload, null, 2);
+            showToast('Payload generated successfully', 'fa-check-circle', 'text-neon-green');
+        }
+
+        function copyPayload() {
+            const text = document.getElementById('json-output').textContent;
+            if (!text) {
+                showToast('Generate a payload first', 'fa-exclamation-circle', 'text-neon-yellow');
                 return;
             }
-
-            resetUI();
-            startProgressSimulation(0, 'Սկսվում է սկանավորումը...');
-
-            if (!/^https?:\/\//i.test(url)) {
-                url = 'https://' + url;
-            }
-
-            try {
-                // Step 1: Fetch and parse the main page
-                updateProgressBar(10, 'Կայքի հիմնական էջի ստացում...');
-                const response = await fetch(`${JINA_READER_API}${url}`);
-                checkSecurity(url);
-
-                if (!response.ok) {
-                    throw new Error(`Չհաջողվեց ստանալ տվյալներ: Սերվերը պատասխանեց ${response.status} սխալով`);
-                }
-
-                const html = await response.text();
-                const baseUrl = new URL(url).origin;
-                
-                updateProgressBar(30, 'Էջի բովանդակության վերլուծություն...');
-                parseContentForLinks(html, baseUrl);
-                
-                // Step 2: Probe common endpoints
-                await probeEndpoints(baseUrl);
-
-                updateResultsUI();
-                completeProgressSimulation();
-
-            } catch (error) {
-                console.error('Scan Error:', error);
-                showError(`Սկանավորման սխալ: ${error.message}. Համոզվեք, որ հասցեն ճիշտ է և կայքը հասանելի է։`);
-                stopProgressSimulation();
-            }
-        }
-        
-        /**
-         * Parses HTML content to find links within tags.
-         */
-        function parseContentForLinks(html, baseUrl) {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(html, 'text/html');
-            const links = doc.querySelectorAll('a[href]');
-            
-            links.forEach(link => {
-                let href = link.getAttribute('href');
-                if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
-
-                try {
-                    href = new URL(href, baseUrl).href;
-                } catch (_) { return; }
-
-                if (isApiLink(href)) foundApiLinks.add(href);
-                if (isWebhookLink(href)) foundWebhookLinks.add(href);
-            });
-        }
-        
-        /**
-         * Probes a list of common API and Webhook endpoints.
-         */
-        async function probeEndpoints(baseUrl) {
-            const allPaths = [...API_PROBE_PATHS, ...WEBHOOK_PROBE_PATHS];
-            const totalProbes = allPaths.length;
-            let completedProbes = 0;
-
-            const promises = allPaths.map(async (path) => {
-                const probeUrl = `${baseUrl}${path}`;
-                try {
-                    const response = await fetch(`${JINA_READER_API}${probeUrl}`, { method: 'HEAD' });
-                    if (response.ok) {
-                        if (API_PROBE_PATHS.includes(path)) {
-                            foundApiLinks.add(probeUrl);
-                        } else if (WEBHOOK_PROBE_PATHS.includes(path)) {
-                            foundWebhookLinks.add(probeUrl);
-                        }
-                    }
-                } catch (err) {
-                    // Ignore fetch errors for non-existent endpoints
-                } finally {
-                    completedProbes++;
-                    const progress = 30 + Math.round((completedProbes / totalProbes) * 65);
-                    updateProgressBar(progress, `Ստուգվում են հնարավոր հղումները (${completedProbes}/${totalProbes})...`);
-                }
-            });
-
-            await Promise.allSettled(promises);
-        }
-
-        function isApiLink(url) {
-            const lowerUrl = url.toLowerCase();
-            return API_PROBE_PATHS.some(keyword => lowerUrl.includes(keyword));
-        }
-
-        function isWebhookLink(url) {
-            const lowerUrl = url.toLowerCase();
-            return WEBHOOK_PROBE_PATHS.some(keyword => lowerUrl.includes(keyword));
-        }
-
-        /**
-         * Updates the result containers in the UI.
-         */
-        function updateResultsUI() {
-            const apiArray = Array.from(foundApiLinks);
-            if (apiArray.length > 0) {
-                apiLinks.innerHTML = apiArray.map(link => `<div class="p-2 hover:bg-gray-700 rounded-md"><a href="${link}" target="_blank" rel="noopener noreferrer" class="text-blue-300 hover:underline">${link}</a></div>`).join('');
-                copyApiBtn.classList.remove('hidden');
-            } else {
-                apiLinks.innerHTML = '<p class="text-gray-500">API հղումներ չեն հայտնաբերվել։</p>';
-            }
-
-            const webhookArray = Array.from(foundWebhookLinks);
-            if (webhookArray.length > 0) {
-                webhookLinks.innerHTML = webhookArray.map(link => `<div class="p-2 hover:bg-gray-700 rounded-md"><a href="${link}" target="_blank" rel="noopener noreferrer" class="text-purple-300 hover:underline">${link}</a></div>`).join('');
-                copyWebhookBtn.classList.remove('hidden');
-            } else {
-                webhookLinks.innerHTML = '<p class="text-gray-500">Webhook հղումներ չեն հայտնաբերվել։</p>';
-            }
-
-            resultsSection.classList.remove('hidden');
-            if (apiArray.length > 0 || webhookArray.length > 0) {
-                downloadBtn.classList.remove('hidden');
-            }
-        }
-        
-        function resetUI() {
-            errorMessage.classList.add('hidden');
-            resultsSection.classList.add('hidden');
-            downloadBtn.classList.add('hidden');
-            statusMessage.textContent = '';
-            apiLinks.innerHTML = '<p class="text-gray-500">Այստեղ կցուցադրվեն հայտնաբերված API հղումները...</p>';
-            webhookLinks.innerHTML = '<p class="text-gray-500">Այստեղ կցուցադրվեն հայտնաբերված Webhook հղումները...</p>';
-            copyApiBtn.classList.add('hidden');
-            copyWebhookBtn.classList.add('hidden');
-            foundApiLinks.clear();
-            foundWebhookLinks.clear();
-            stopProgressSimulation();
-            updateProgressBar(0, ' ');
-        }
-
-        function showError(message) {
-            errorMessage.textContent = message;
-            errorMessage.classList.remove('hidden');
-        }
-
-        function checkSecurity(url) {
-            statusMessage.innerHTML = url.startsWith('https://')
-                ? `<span class="text-green-400">● Անվտանգ է (HTTPS)</span>`
-                : `<span class="text-red-400">● Անվտանգ չէ (HTTP)</span>`;
-        }
-
-        function copyToClipboard(text, button) {
-            if (!text) return;
             navigator.clipboard.writeText(text).then(() => {
-                button.classList.add('copied');
-                setTimeout(() => { button.classList.remove('copied'); }, 2000);
-            }).catch(err => console.error('Could not copy text: ', err));
+                showToast('JSON copied to clipboard', 'fa-copy', 'text-neon-cyan');
+            });
         }
 
-        function downloadResults() {
-            let fileContent = '';
-            const webhookArray = Array.from(foundWebhookLinks);
-            const apiArray = Array.from(foundApiLinks);
+        // ===== TAB SWITCHING =====
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-dark-200');
+            });
 
-            if (webhookArray.length > 0) {
-                fileContent += 'Webhook հղումներ\n';
-                webhookArray.forEach(link => { fileContent += `- ${link}\n`; });
-                fileContent += '- - - - - - - - \n';
-            }
-            if (apiArray.length > 0) {
-                fileContent += 'API Հղումներ\n';
-                apiArray.forEach(link => { fileContent += `- ${link}\n`; });
-            }
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).classList.add('slide-in');
 
-            const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            let filename = "Results.txt";
-            if (apiArray.length > 0 && webhookArray.length === 0) filename = "API.txt";
-            else if (apiArray.length === 0 && webhookArray.length > 0) filename = "Webhook.txt";
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            const activeBtn = document.querySelector(`[data-tab="${tabName}"]`);
+            activeBtn.classList.add('tab-active');
+            activeBtn.classList.remove('text-dark-200');
+
+            const titles = {
+                dashboard: ['Dashboard Overview', 'Real-time content production metrics'],
+                pipeline: ['Content Pipeline', 'Track content from sourcing to publishing'],
+                trends: ['Trend Analysis', 'Discover viral topics, audios, and keywords'],
+                accounts: ['Account Manager', 'Manage your brand accounts across platforms'],
+                queue: ['Post Queue', 'Scheduled content with anti-spam stagger intervals'],
+                safety: ['Safety & Compliance', 'Copyright, anti-spam, and quality guardrails'],
+                json: ['API Payload', 'Generate and manage API payloads for auto-posting'],
+            };
+            document.getElementById('page-title').textContent = titles[tabName][0];
+            document.getElementById('page-subtitle').textContent = titles[tabName][1];
         }
 
-        // --- Progress Bar Functions ---
-        function updateProgressBar(percentage, text = `Սկանավորում... ${percentage}%`) {
-            progressBar.style.width = `${percentage}%`;
-            progressText.textContent = text;
+        // ===== MODALS =====
+        function openCreateModal() {
+            document.getElementById('create-modal').classList.remove('hidden');
+        }
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.add('hidden');
+        }
+        function openAddAccountModal() {
+            document.getElementById('account-modal').classList.remove('hidden');
+        }
+        function closeAddAccountModal() {
+            document.getElementById('account-modal').classList.add('hidden');
         }
 
-        function startProgressSimulation(startPercent, text) {
-            progressBarContainer.classList.remove('hidden');
-            progressText.classList.remove('hidden');
-            updateProgressBar(startPercent, text);
+        function addToPipeline() {
+            const title = document.getElementById('new-title').value || 'Untitled Content';
+            const platform = document.getElementById('new-platform').value;
+            const account = document.getElementById('new-account').value;
+            pipelineData.unshift({
+                title, platform, account, stage: "Sourcing", resolution: "—", duration: "—", copyright: "Pending", color: "dark-200"
+            });
+            renderPipelineTable();
+            closeCreateModal();
+            showToast(`"${title}" added to pipeline`, 'fa-plus-circle', 'text-neon-green');
         }
 
-        function completeProgressSimulation() {
-            updateProgressBar(100, 'Ավարտված է 100%');
-            setTimeout(() => {
-                progressBarContainer.classList.add('hidden');
-                progressText.classList.add('hidden');
-            }, 1000);
+        function addAccount() {
+            const platform = document.getElementById('acc-platform').value;
+            const handle = document.getElementById('acc-handle').value || '@newaccount';
+            const name = document.getElementById('acc-name').value || 'New Account';
+            const niche = document.getElementById('acc-niche').value;
+            accountsData.push({
+                handle, name, platform, niche, followers: "0", posts: 0, status: "active",
+                icon: platform === 'TikTok' ? 'fab fa-tiktok' : 'fab fa-youtube',
+                color: platform === 'TikTok' ? 'from-brand-600 to-purple-600' : 'from-red-600 to-orange-600'
+            });
+            renderAccounts();
+            closeAddAccountModal();
+            showToast(`${handle} connected successfully`, 'fa-link', 'text-neon-green');
         }
 
-        function stopProgressSimulation() {
-            progressBarContainer.classList.add('hidden');
-            progressText.classList.add('hidden');
+        // ===== TOAST =====
+        function showToast(msg, icon = 'fa-check-circle', colorClass = 'text-neon-green') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            const iconEl = document.getElementById('toast-icon');
+            iconEl.className = `fas ${icon} ${colorClass}`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
         }
+
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPipelineTable();
+            renderAccounts();
+            renderTrends();
+            renderQueueTimeline();
+            renderSafetyLog();
+            generatePayload();
+            setTimeout(initCharts, 100);
+        });
     </script>
 </body>
 </html>
