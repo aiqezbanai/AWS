@@ -2,287 +2,281 @@
 <html lang="hy">
 <head>
     <meta charset="UTF-8">
-    <!-- Անջատում ենք Zoom In / Zoom Out հնարավորությունը բջջային սարքերում -->
+    <!-- Անջատում ենք zoom in/zoom out հնարավորությունը -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Հաշվիչ - 1գմ և 1մ²</title>
+    <title>Արժեքի Հաշվիչ</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts (Noto Sans Armenian գեղեցիկ հայերեն տառատեսակի համար) -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Noto Sans Armenian & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Հիմնական ոճեր՝ սքրոլը բացառելու և կենտրոնում ֆիքսելու համար */
+        /* Հիմնական ոճեր՝ առանց scrolling-ի և էկրանի կենտրոնում ֆիքսված */
         html, body {
-            font-family: 'Noto Sans Armenian', sans-serif;
+            font-family: 'Noto Sans Armenian', 'Inter', sans-serif;
+            overflow: hidden;
             height: 100%;
+            height: 100dvh;
             width: 100%;
             margin: 0;
             padding: 0;
-            overflow: hidden; /* Անջատում է scrolling-ը */
-            touch-action: pan-x pan-y; /* Կանխում է double-tap zoom-ը */
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        /* Հանում ենք թվային դաշտերի ստանդարտ սլաքները */
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
+        /* Հեռացնում ենք թվային դաշտերի սլաքները */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
-        input[type=number] {
+        input[type="number"] {
             -moz-appearance: textfield;
         }
 
-        /* Թեթև ստվեր և թափանցիկություն (Glassmorphism) */
-        .calc-card {
-            background: rgba(255, 255, 255, 0.98);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        /* Հարթ անցումներ դինամիկ բաժինների համար */
+        .section-transition {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        /* Անիմացիա թվերի փոփոխության համար */
-        .pop-in {
-            animation: pop 0.2s ease-out;
-        }
-        @keyframes pop {
-            0% { transform: scale(0.98); }
-            50% { transform: scale(1.02); }
-            100% { transform: scale(1); }
+        /* Custom select սլաք */
+        .custom-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.875rem center;
+            background-size: 1.15rem;
         }
     </style>
 </head>
-<body class="flex items-center justify-center p-3 sm:p-4 select-none">
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center p-3 sm:p-4 select-none">
 
-    <!-- Հիմնական Հաշվիչի Կոնտեյներ (Ֆիքսված էկրանի կենտրոնում) -->
-    <main class="calc-card w-full max-w-md rounded-2xl p-4 sm:p-6 flex flex-col gap-3 sm:gap-4 border border-slate-200/50">
+    <!-- Հիմնական ֆիքսված քարտ (կենտրոնացված) -->
+    <main class="w-full max-w-[420px] bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 overflow-hidden flex flex-col max-h-[96dvh]">
         
-        <!-- Վերնագիր -->
-        <header class="text-center border-b border-slate-100 pb-2.5">
-            <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Արժեքի Հաշվիչ</h1>
-            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">1 գծամետրի և 1 քառակուսի մետրի հաշվարկ</p>
+        <!-- Վերնագիր (Header) -->
+        <header class="bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-3.5 sm:py-4 text-white flex items-center justify-between shrink-0">
+            <div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight">Արժեքի Հաշվիչ</h1>
+                <p class="text-[11px] sm:text-xs text-indigo-100 opacity-90">Գծամետր / Քառակուսի մետր</p>
+            </div>
+            <!-- Զրոյացնելու կոճակ -->
+            <button id="resetBtn" type="button" title="Մաքրել" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
         </header>
 
-        <!-- Section 1: Հաշվարկի ձև -->
-        <section class="flex flex-col gap-1">
-            <label for="calcMethod" class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-                Հաշվարկի ձև
-            </label>
-            <div class="relative">
-                <select id="calcMethod" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 sm:p-3 outline-none transition-all cursor-pointer font-medium">
-                    <option value="sqm">Քառակուսի մետրով (մ²)</option>
-                    <option value="lm">Գծամետրով (գմ)</option>
-                    <option value="lw">Լայնություն / Երկարություն</option>
+        <!-- Հաշվիչի ներմուծման սեկցիաներ -->
+        <div class="p-4 sm:p-5 space-y-3 sm:space-y-3.5 flex-1 flex flex-col justify-center">
+
+            <!-- Սեկցիա 1՝ Հաշվարկի ձև -->
+            <section class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+                <label for="calcMethod" class="block text-[11px] sm:text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                    1. Հաշվարկի ձև
+                </label>
+                <select id="calcMethod" class="custom-select w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-medium rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition cursor-pointer">
+                    <option value="sqm">Քառակուսի մետրով (1 մ²)</option>
+                    <option value="lm">Գծամետրով (1 գմ)</option>
                 </select>
-            </div>
-        </section>
+            </section>
 
-        <!-- Section 2: Չափսեր -->
-        <section class="flex flex-col gap-1">
-            <label for="unitSelect" class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                Չափսեր
-            </label>
-            <div class="relative">
-                <select id="unitSelect" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block p-2.5 sm:p-3 outline-none transition-all cursor-pointer font-medium">
-                    <option value="մ²">մ² (Քառակուսի մետր)</option>
-                    <option value="գմ">գմ (Գծամետր)</option>
-                </select>
-            </div>
-        </section>
-
-        <!-- Section 3: Վճարվող քանակ (կամ Լայնություն/Երկարություն) -->
-        <section class="flex flex-col gap-1">
-            <label id="qtyLabel" for="quantityInput" class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Վճարվող քանակ
-            </label>
-            
-            <!-- Ստանդարտ քանակի դաշտ (մ² կամ գմ) -->
-            <div id="standardQtyWrapper" class="relative flex items-center">
-                <input type="number" id="quantityInput" inputmode="decimal" placeholder="0" min="0" step="any"
-                    class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm sm:text-base font-semibold rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 block p-2.5 sm:p-3 pr-14 outline-none transition-all">
-                <span id="qtyUnitBadge" class="absolute right-3 text-xs sm:text-sm font-bold text-slate-500 bg-slate-200/70 px-2 py-1 rounded-md pointer-events-none">
-                    մ²
-                </span>
-            </div>
-
-            <!-- Լրացուցիչ դաշտեր՝ եթե ընտրված է Լայնություն/Երկարություն -->
-            <div id="dimensionsWrapper" class="hidden grid-cols-2 gap-2">
-                <div class="relative flex items-center">
-                    <input type="number" id="widthInput" inputmode="decimal" placeholder="Լայն. (մ)" min="0" step="any"
-                        class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 block p-2.5 outline-none transition-all">
+            <!-- Սեկցիա 2՝ Չափսեր (երևում է միայն մ² ընտրելու դեպքում) -->
+            <section id="dimensionsSection" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 section-transition">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] sm:text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                        2. Չափսեր (մ)
+                    </span>
+                    <span id="areaBadge" class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-100">
+                        0 մ²
+                    </span>
                 </div>
-                <div class="relative flex items-center">
-                    <input type="number" id="lengthInput" inputmode="decimal" placeholder="Երկ. (մ)" min="0" step="any"
-                        class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 block p-2.5 outline-none transition-all">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="widthInput" class="block text-[11px] text-slate-500 mb-1">Լայնություն</label>
+                        <div class="relative">
+                            <input type="number" id="widthInput" inputmode="decimal" min="0" step="any" placeholder="0"
+                                class="w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-semibold rounded-xl pl-3 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">մ</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="lengthInput" class="block text-[11px] text-slate-500 mb-1">Երկարություն</label>
+                        <div class="relative">
+                            <input type="number" id="lengthInput" inputmode="decimal" min="0" step="any" placeholder="0"
+                                class="w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-semibold rounded-xl pl-3 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">մ</span>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <!-- Ինֆո տող Լայնություն/Երկարություն ռեժիմի համար -->
-            <div id="calculatedAreaInfo" class="hidden text-[11px] text-emerald-700 font-medium text-right px-1">
-                Հաշվարկված քանակ: <span id="calcAreaVal" class="font-bold">0</span> մ²
-            </div>
-        </section>
+            </section>
 
-        <!-- Section 4: Միավորի գին -->
-        <section class="flex flex-col gap-1">
-            <label for="unitPriceInput" class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                Միավորի գին
-            </label>
-            <div class="relative flex items-center">
-                <input type="number" id="unitPriceInput" inputmode="decimal" placeholder="0" min="0" step="any"
-                    class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm sm:text-base font-semibold rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 block p-2.5 sm:p-3 pr-12 outline-none transition-all">
-                <!-- Ֆիքսված արժույթ -->
-                <span class="absolute right-3 text-xs sm:text-sm font-bold text-slate-600 bg-amber-100 border border-amber-200 px-2 py-1 rounded-md pointer-events-none">
-                    դր
-                </span>
-            </div>
-        </section>
+            <!-- Սեկցիա 3՝ Վճարվող քանակ -->
+            <section class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="quantityInput" id="quantityLabel" class="text-[11px] sm:text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                        3. Վճարվող քանակ (հատ)
+                    </label>
+                </div>
+                <input type="number" id="quantityInput" inputmode="decimal" min="0" step="any" value="1" placeholder="1"
+                    class="w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-semibold rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+            </section>
 
-        <!-- Section 5: Վերջնական գումար -->
-        <section class="mt-1 bg-gradient-to-r from-indigo-600 to-blue-600 rounded-xl p-3.5 sm:p-4 text-white shadow-lg flex items-center justify-between">
-            <div class="flex flex-col">
-                <span class="text-[11px] sm:text-xs font-medium text-indigo-100 uppercase tracking-wider">Վերջնական գումար</span>
-                <span id="summaryFormula" class="text-[10px] sm:text-[11px] text-indigo-200/90 mt-0.5">0 մ² × 0 դր</span>
-            </div>
-            <div class="flex items-baseline gap-1 text-right">
-                <span id="totalAmount" class="text-2xl sm:text-3xl font-bold tracking-tight">0</span>
-                <span class="text-xs sm:text-sm font-semibold text-indigo-100">դր</span>
-            </div>
-        </section>
+            <!-- Սեկցիա 4՝ Միավորի գին (ֆիքսված «դր» նշանով) -->
+            <section class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+                <label for="unitPriceInput" id="unitPriceLabel" class="block text-[11px] sm:text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                    4. Միավորի գին (1 մ²)
+                </label>
+                <div class="flex items-stretch rounded-xl overflow-hidden border border-slate-300 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 bg-white transition">
+                    <input type="number" id="unitPriceInput" inputmode="decimal" min="0" step="any" placeholder="0"
+                        class="w-full bg-transparent text-slate-800 text-sm sm:text-base font-semibold px-3.5 py-2 focus:outline-none">
+                    <!-- Ֆիքսված արժույթ -->
+                    <span class="flex items-center justify-center bg-slate-100 border-l border-slate-300 px-3.5 text-sm font-bold text-slate-700 shrink-0">
+                        դր
+                    </span>
+                </div>
+            </section>
 
-        <!-- Մաքրելու կոճակ -->
-        <div class="flex justify-center pt-0.5">
-            <button id="resetBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-rose-500 transition-colors py-1 px-3 rounded-lg hover:bg-rose-50 active:scale-95">
-                Մաքրել դաշտերը
-            </button>
+            <!-- Սեկցիա 5՝ Վերջնական գումար -->
+            <section class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl p-3.5 sm:p-4 text-white shadow-inner border border-indigo-500/30">
+                <div class="flex items-center justify-between text-[11px] sm:text-xs text-indigo-200/90 mb-1">
+                    <span class="font-semibold uppercase tracking-wider">Վերջնական գումար</span>
+                    <span id="formulaHint" class="text-[10px] sm:text-[11px] opacity-80">Լ × Ե × Քանակ × Գին</span>
+                </div>
+                <div class="flex items-baseline justify-end gap-1.5 overflow-hidden">
+                    <span id="totalAmount" class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-400 truncate">
+                        0
+                    </span>
+                    <span class="text-base sm:text-lg font-semibold text-emerald-300/90 shrink-0">դր</span>
+                </div>
+            </section>
+
         </div>
-
     </main>
 
-    <!-- JavaScript Տրամաբանություն -->
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Տարրերի հղումներ
+        (function () {
+            'use strict';
+
+            // DOM էլեմենտների հղումներ
             const calcMethod = document.getElementById('calcMethod');
-            const unitSelect = document.getElementById('unitSelect');
-            const quantityInput = document.getElementById('quantityInput');
+            const dimensionsSection = document.getElementById('dimensionsSection');
             const widthInput = document.getElementById('widthInput');
             const lengthInput = document.getElementById('lengthInput');
+            const areaBadge = document.getElementById('areaBadge');
+            const quantityLabel = document.getElementById('quantityLabel');
+            const quantityInput = document.getElementById('quantityInput');
+            const unitPriceLabel = document.getElementById('unitPriceLabel');
             const unitPriceInput = document.getElementById('unitPriceInput');
-
-            const standardQtyWrapper = document.getElementById('standardQtyWrapper');
-            const dimensionsWrapper = document.getElementById('dimensionsWrapper');
-            const calculatedAreaInfo = document.getElementById('calculatedAreaInfo');
-            const calcAreaVal = document.getElementById('calcAreaVal');
-            
-            const qtyUnitBadge = document.getElementById('qtyUnitBadge');
-            const qtyLabel = document.getElementById('qtyLabel');
             const totalAmountEl = document.getElementById('totalAmount');
-            const summaryFormulaEl = document.getElementById('summaryFormula');
+            const formulaHintEl = document.getElementById('formulaHint');
             const resetBtn = document.getElementById('resetBtn');
 
-            // Թվերի ձևաչափման ֆունկցիա (օրինակ՝ 15000 -> 15 000)
+            /**
+             * Անվտանգ կերպով վերադարձնում է դրական թիվը դաշտից
+             */
+            function getNumberValue(inputEl) {
+                const raw = String(inputEl.value || '').replace(',', '.');
+                const val = parseFloat(raw);
+                return Number.isFinite(val) && val > 0 ? val : 0;
+            }
+
+            /**
+             * Ձևաչափում է գումարը (օր.՝ 12 500 կամ 12 500.5)
+             */
             function formatNumber(num) {
-                if (isNaN(num) || !isFinite(num)) return '0';
-                // Եթե թիվն ունի տասնորդական մաս, կլորացնում ենք մինչև 2 նիշ
+                if (!Number.isFinite(num) || num === 0) return '0';
                 const rounded = Math.round(num * 100) / 100;
-                return rounded.toLocaleString('hy-AM', { maximumFractionDigits: 2 });
+                return rounded.toLocaleString('hy-AM', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2
+                });
             }
 
-            // Հաշվարկի հիմնական ֆունկցիա
-            function calculate() {
-                const method = calcMethod.value;
-                const unit = unitSelect.value;
-                const price = parseFloat(unitPriceInput.value) || 0;
-                let qty = 0;
-
-                if (method === 'lw') {
-                    const w = parseFloat(widthInput.value) || 0;
-                    const l = parseFloat(lengthInput.value) || 0;
-                    qty = w * l;
-                    calcAreaVal.textContent = formatNumber(qty);
-                } else {
-                    qty = parseFloat(quantityInput.value) || 0;
-                }
-
-                const total = qty * price;
-
-                // Արտացոլում ենք արդյունքը
-                totalAmountEl.textContent = formatNumber(total);
-                summaryFormulaEl.textContent = `${formatNumber(qty)} ${unit} × ${formatNumber(price)} դր`;
-
-                // Թեթև անիմացիա արդյունքի փոփոխության ժամանակ
-                totalAmountEl.classList.remove('pop-in');
-                void totalAmountEl.offsetWidth; // trigger reflow
-                totalAmountEl.classList.add('pop-in');
-            }
-
-            // Հաշվարկի ձևի փոփոխության մշակում
-            calcMethod.addEventListener('change', () => {
+            /**
+             * Թարմացնում է ինտերֆեյսը՝ ըստ ընտրված հաշվարկի ձևի
+             */
+            function updateModeUI() {
                 const method = calcMethod.value;
 
                 if (method === 'sqm') {
-                    unitSelect.value = 'մ²';
-                    qtyUnitBadge.textContent = 'մ²';
-                    standardQtyWrapper.classList.remove('hidden');
-                    dimensionsWrapper.classList.add('hidden');
-                    dimensionsWrapper.classList.remove('grid');
-                    calculatedAreaInfo.classList.add('hidden');
-                    qtyLabel.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Վճարվող քանակ';
-                } else if (method === 'lm') {
-                    unitSelect.value = 'գմ';
-                    qtyUnitBadge.textContent = 'գմ';
-                    standardQtyWrapper.classList.remove('hidden');
-                    dimensionsWrapper.classList.add('hidden');
-                    dimensionsWrapper.classList.remove('grid');
-                    calculatedAreaInfo.classList.add('hidden');
-                    qtyLabel.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Վճարվող քանակ';
-                } else if (method === 'lw') {
-                    unitSelect.value = 'մ²';
-                    standardQtyWrapper.classList.add('hidden');
-                    dimensionsWrapper.classList.remove('hidden');
-                    dimensionsWrapper.classList.add('grid');
-                    calculatedAreaInfo.classList.remove('hidden');
-                    qtyLabel.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Վճարվող քանակ (Լայնություն × Երկարություն)';
+                    // Քառակուսի մետրով հաշվարկ
+                    dimensionsSection.classList.remove('hidden');
+                    quantityLabel.textContent = '3. Վճարվող քանակ (հատ)';
+                    unitPriceLabel.textContent = '4. Միավորի գին (1 մ²)';
+                    formulaHintEl.textContent = 'Լ × Ե × Քանակ × Գին';
+                } else {
+                    // Գծամետրով հաշվարկ
+                    dimensionsSection.classList.add('hidden');
+                    quantityLabel.textContent = '2. Վճարվող քանակ (գծամետր)';
+                    unitPriceLabel.textContent = '3. Միավորի գին (1 գմ)';
+                    formulaHintEl.textContent = 'Գծամետր × Գին';
                 }
 
-                calculate();
-            });
+                calculateTotal();
+            }
 
-            // Չափսերի select-ի փոփոխության մշակում
-            unitSelect.addEventListener('change', () => {
-                const unit = unitSelect.value;
-                qtyUnitBadge.textContent = unit;
-                if (unit === 'գմ' && calcMethod.value === 'sqm') {
-                    calcMethod.value = 'lm';
-                } else if (unit === 'մ²' && calcMethod.value === 'lm') {
-                    calcMethod.value = 'sqm';
+            /**
+             * Ավտոմատ կերպով հաշվում և ցուցադրում է վերջնական գումարը
+             */
+            function calculateTotal() {
+                try {
+                    const method = calcMethod.value;
+                    const quantity = getNumberValue(quantityInput);
+                    const unitPrice = getNumberValue(unitPriceInput);
+                    let total = 0;
+
+                    if (method === 'sqm') {
+                        const width = getNumberValue(widthInput);
+                        const length = getNumberValue(lengthInput);
+                        const area = width * length;
+
+                        // Թարմացնում ենք մակերեսի ցուցիչը
+                        areaBadge.textContent = `${formatNumber(area)} մ²`;
+
+                        // Ընդհանուր գումար = Մակերես * Քանակ * Միավորի գին
+                        total = area * quantity * unitPrice;
+                    } else {
+                        // Գծամետրով հաշվարկ = Քանակ (գմ) * Միավորի գին
+                        total = quantity * unitPrice;
+                    }
+
+                    totalAmountEl.textContent = formatNumber(total);
+                } catch (err) {
+                    totalAmountEl.textContent = '0';
                 }
-                calculate();
-            });
+            }
 
-            // Մուտքագրման դաշտերի իրադարձություններ (ավտոմատ հաշվարկ)
-            [quantityInput, widthInput, lengthInput, unitPriceInput].forEach(input => {
-                input.addEventListener('input', calculate);
-            });
-
-            // Մաքրելու կոճակի տրամաբանություն
-            resetBtn.addEventListener('click', () => {
-                quantityInput.value = '';
+            /**
+             * Զրոյացնում է բոլոր դաշտերը
+             */
+            function resetCalculator() {
                 widthInput.value = '';
                 lengthInput.value = '';
+                quantityInput.value = '1';
                 unitPriceInput.value = '';
-                calculate();
-            });
+                areaBadge.textContent = '0 մ²';
+                calculateTotal();
+            }
 
-            // Կանխում ենք pinch-to-zoom-ը բջջային սարքերում (iOS Safari)
+            // Իրադարձությունների լսիչներ (Event Listeners)
+            calcMethod.addEventListener('change', updateModeUI);
+            [widthInput, lengthInput, quantityInput, unitPriceInput].forEach((el) => {
+                el.addEventListener('input', calculateTotal);
+                el.addEventListener('change', calculateTotal);
+            });
+            resetBtn.addEventListener('click', resetCalculator);
+
+            // Կանխում ենք պատահական pinch-zoom-ը բջջային սարքերում
             document.addEventListener('gesturestart', function (e) {
                 e.preventDefault();
             });
 
-            // Սկզբնական հաշվարկ
-            calculate();
-        });
+            // Սկզբնական կարգավորում
+            updateModeUI();
+        })();
     </script>
 </body>
 </html>
