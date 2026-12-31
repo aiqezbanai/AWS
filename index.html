@@ -1,280 +1,842 @@
 <!DOCTYPE html>
 <html lang="hy">
 <head>
-    <meta charset="UTF-8">
-    <!-- Անջատում ենք zoom in/zoom out հնարավորությունը -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Արժեքի Հաշվիչ</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Noto Sans Armenian & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        /* Հիմնական ոճեր՝ առանց scrolling-ի և էկրանի կենտրոնում ֆիքսված */
-        html, body {
-            font-family: Verdana, Geneva, Tahoma, sans-serif;
-            overflow: hidden;
-            height: 100%;
-            height: 100dvh;
-            width: 100%;
-            margin: 0;
-            padding: 0;
-            touch-action: manipulation;
-            -webkit-tap-highlight-color: transparent;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>Հաշվիչ</title>
+  <style>
+    :root {
+      --bg-a: #eef2f6;
+      --bg-b: #e2e8f0;
+      --surface: #ffffff;
+      --section-bg: #f8fafc;
+      --section-border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-label: #334155;
+      --text-muted: #64748b;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+      --focus-ring: rgba(15, 118, 110, 0.18);
+      --danger: #b91c1c;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.10), 0 4px 12px rgba(15, 23, 42, 0.05);
+      --radius-card: clamp(16px, 3vw, 22px);
+      --radius-section: clamp(10px, 2vw, 14px);
+      --radius-input: 9px;
+      --font-main: Verdana, Geneva, Tahoma, sans-serif;
+    }
 
-        /* Հեռացնում ենք թվային դաշտերի սլաքները */
-        input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-        input[type="number"] {
-            -moz-appearance: textfield;
-        }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        /* Հարթ անցումներ դինամիկ բաժինների համար */
-        .section-transition {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      font-family: var(--font-main);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(15, 118, 110, 0.10), transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(14, 116, 144, 0.10), transparent 45%),
+        linear-gradient(145deg, var(--bg-a), var(--bg-b));
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      user-select: none;
+    }
 
-        /* Custom select սլաք */
-        .custom-select {
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 0.875rem center;
-            background-size: 1.15rem;
-        }
-    </style>
+    .viewport-lock {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(8px, 2.5vw, 20px);
+    }
+
+    .calculator-card {
+      width: min(100%, 460px);
+      max-height: 100%;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow);
+      padding: clamp(12px, 2.6vh, 22px) clamp(12px, 3vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.5vh, 13px);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: clamp(4px, 0.8vh, 8px);
+      border-bottom: 1px solid var(--section-border);
+      flex-shrink: 0;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .title-icon {
+      width: clamp(30px, 4.5vh, 36px);
+      height: clamp(30px, 4.5vh, 36px);
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #0d9488);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+    }
+
+    .app-title {
+      margin: 0;
+      font-family: var(--font-main);
+      font-size: clamp(16px, 2.5vw, 19px);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    .reset-btn {
+      font-family: var(--font-main);
+      font-size: clamp(11px, 1.7vw, 12px);
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--section-bg);
+      border: 1px solid var(--section-border);
+      border-radius: 8px;
+      padding: clamp(5px, 0.9vh, 7px) clamp(9px, 2vw, 12px);
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .reset-btn:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border-color: #cbd5e1;
+    }
+
+    .reset-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+      border-color: var(--accent);
+    }
+
+    .sections-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1.35vh, 11px);
+      min-height: 0;
+    }
+
+    .calc-section {
+      background: var(--section-bg);
+      border: 1px solid var(--section-border);
+      border-radius: var(--radius-section);
+      padding: clamp(8px, 1.45vh, 12px) clamp(10px, 2.2vw, 14px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.85vh, 7px);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .calc-section:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+      background: #ffffff;
+    }
+
+    .calc-section.is-hidden {
+      display: none;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-label {
+      margin: 0;
+      font-family: var(--font-main);
+      font-size: clamp(11.5px, 1.9vw, 12.5px);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-label);
+      letter-spacing: 0.01em;
+    }
+
+    .area-badge {
+      font-family: var(--font-main);
+      font-size: clamp(10.5px, 1.7vw, 11.5px);
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .field-select,
+    .field-input {
+      width: 100%;
+      font-family: var(--font-main);
+      font-size: clamp(13px, 2.2vw, 14.5px);
+      font-weight: 400;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-input);
+      height: clamp(36px, 5.2vh, 42px);
+      padding: 0 11px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      user-select: text;
+    }
+
+    .field-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .field-select:focus,
+    .field-input:focus {
+      border-color: var(--accent);
+    }
+
+    .field-input::placeholder {
+      color: #94a3b8;
+      font-family: var(--font-main);
+    }
+
+    .dimensions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(8px, 2vw, 10px);
+    }
+
+    .sub-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .sub-label {
+      font-family: var(--font-main);
+      font-size: clamp(10.5px, 1.7vw, 11.5px);
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-input);
+      background: #ffffff;
+      overflow: hidden;
+      transition: border-color 0.16s ease;
+    }
+
+    .input-group:focus-within {
+      border-color: var(--accent);
+    }
+
+    .input-group .field-input {
+      border: none;
+      border-radius: 0;
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+    }
+
+    .input-suffix {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 clamp(9px, 2.2vw, 13px);
+      background: #f1f5f9;
+      border-left: 1px solid #cbd5e1;
+      font-family: var(--font-main);
+      font-size: clamp(12px, 2vw, 13.5px);
+      font-weight: 700;
+      color: var(--text-label);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .result-section {
+      background: linear-gradient(135deg, #f0fdfa, #ecfeff);
+      border: 1.5px solid var(--accent-border);
+      padding: clamp(10px, 1.65vh, 14px) clamp(11px, 2.4vw, 15px);
+    }
+
+    .result-section:focus-within {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, #f0fdfa, #ecfeff);
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .result-value-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .result-amount {
+      font-family: var(--font-main);
+      font-size: clamp(21px, 4.2vw, 28px);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--accent-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      user-select: text;
+    }
+
+    .result-currency {
+      font-family: var(--font-main);
+      font-size: clamp(14px, 2.6vw, 17px);
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .copy-btn {
+      width: clamp(32px, 4.6vh, 36px);
+      height: clamp(32px, 4.6vh, 36px);
+      border-radius: 9px;
+      border: 1px solid var(--accent-border);
+      background: #ffffff;
+      color: var(--accent-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .copy-btn:hover {
+      background: #ccfbf1;
+    }
+
+    .copy-btn:active {
+      transform: scale(0.95);
+    }
+
+    .copy-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .formula-line {
+      margin: 0;
+      font-family: var(--font-main);
+      font-size: clamp(10.5px, 1.7vw, 11.5px);
+      color: var(--text-muted);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 1.25em;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: clamp(10px, 2.5vh, 20px);
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+      z-index: 20;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Hide native number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Adaptive compact layout for short viewports (e.g., mobile landscape) */
+    @media (max-height: 540px) {
+      .viewport-lock {
+        padding: 6px 10px;
+      }
+
+      .calculator-card {
+        width: min(100%, 620px);
+        padding: 10px 14px;
+        gap: 6px;
+      }
+
+      .card-header {
+        padding-bottom: 4px;
+      }
+
+      .sections-stack {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 8px;
+      }
+
+      .calc-section {
+        padding: 6px 9px;
+        gap: 4px;
+      }
+
+      .calc-section[data-span="full"] {
+        grid-column: 1 / -1;
+      }
+
+      .field-select,
+      .field-input {
+        height: 33px;
+        font-size: 12.5px;
+      }
+
+      .result-section {
+        padding: 7px 11px;
+      }
+
+      .result-amount {
+        font-size: 20px;
+      }
+
+      .formula-line {
+        display: none;
+      }
+    }
+
+    /* Very narrow screens */
+    @media (max-width: 340px) {
+      .dimensions-grid {
+        gap: 6px;
+      }
+
+      .calculator-card {
+        padding: 10px;
+      }
+
+      .calc-section {
+        padding: 7px 8px;
+      }
+
+      .input-suffix {
+        padding: 0 7px;
+      }
+    }
+  </style>
 </head>
-<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center p-3 sm:p-4 select-none">
-
-    <!-- Հիմնական ֆիքսված քարտ (կենտրոնացված) -->
-    <main class="w-full max-w-[420px] bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 overflow-hidden flex flex-col max-h-[96dvh]">
-        
-        <!-- Վերնագիր (Header) -->
-        <header class="bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-3.5 sm:py-4 text-white flex items-center justify-between shrink-0">
-            <div>
-                <h1 class="text-base sm:text-lg font-bold tracking-tight">Արժեքի Հաշվիչ</h1>
-                <p class="text-[11px] sm:text-xs text-indigo-100 opacity-90">Գծամետր / Քառակուսի մետր</p>
-            </div>
-            <!-- Զրոյացնելու կոճակ -->
-            <button id="resetBtn" type="button" title="Մաքրել" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-white">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-            </button>
-        </header>
-
-        <!-- Հաշվիչի ներմուծման սեկցիաներ -->
-        <div class="p-4 sm:p-5 space-y-3 sm:space-y-3.5 flex-1 flex flex-col justify-center">
-
-            <!-- Սեկցիա 1՝ Հաշվարկի ձև -->
-            <section class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
-                <label for="calcMethod" class="block text-[11px] sm:text-xs font-semibold text-slate-600 tracking-wide mb-1.5">
-                    1. Հաշվարկի ձև
-                </label>
-                <select id="calcMethod" class="custom-select w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-medium rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition cursor-pointer">
-                    <option value="sqm">Քառակուսի մետրով (1 մ²)</option>
-                    <option value="lm">Գծամետրով (1 գմ)</option>
-                </select>
-            </section>
-
-            <!-- Սեկցիա 2՝ Չափսեր (երևում է միայն մ² ընտրելու դեպքում) -->
-            <section id="dimensionsSection" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 section-transition">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] sm:text-xs font-semibold text-slate-600 tracking-wide">
-                        2. Չափսեր (մ)
-                    </span>
-                    <span id="areaBadge" class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-100">
-                        0 մ²
-                    </span>
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label for="widthInput" class="block text-[11px] text-slate-500 mb-1">Լայնություն</label>
-                        <div class="relative">
-                            <input type="number" id="widthInput" inputmode="decimal" min="0" step="any" placeholder="0"
-                                class="w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-semibold rounded-xl pl-3 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
-                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">մ</span>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="lengthInput" class="block text-[11px] text-slate-500 mb-1">Երկարություն</label>
-                        <div class="relative">
-                            <input type="number" id="lengthInput" inputmode="decimal" min="0" step="any" placeholder="0"
-                                class="w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-semibold rounded-xl pl-3 pr-7 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
-                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">մ</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Սեկցիա 3՝ Վճարվող քանակ -->
-            <section class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
-                <div class="flex items-center justify-between mb-1.5">
-                    <label for="quantityInput" id="quantityLabel" class="text-[11px] sm:text-xs font-semibold text-slate-600 tracking-wide">
-                        3. Վճարվող քանակ (հատ)
-                    </label>
-                </div>
-                <input type="number" id="quantityInput" inputmode="decimal" min="0" step="any" value="1" placeholder="1"
-                    class="w-full bg-white border border-slate-300 text-slate-800 text-sm sm:text-base font-semibold rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
-            </section>
-
-            <!-- Սեկցիա 4՝ Միավորի գին (ֆիքսված «դր» նշանով) -->
-            <section class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
-                <label for="unitPriceInput" id="unitPriceLabel" class="block text-[11px] sm:text-xs font-semibold text-slate-600 tracking-wide mb-1.5">
-                    4. Միավորի գին (1 մ²)
-                </label>
-                <div class="flex items-stretch rounded-xl overflow-hidden border border-slate-300 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 bg-white transition">
-                    <input type="number" id="unitPriceInput" inputmode="decimal" min="0" step="any" placeholder="0"
-                        class="w-full bg-transparent text-slate-800 text-sm sm:text-base font-semibold px-3.5 py-2 focus:outline-none">
-                    <!-- Ֆիքսված արժույթ -->
-                    <span class="flex items-center justify-center bg-slate-100 border-l border-slate-300 px-3.5 text-sm font-bold text-slate-700 shrink-0">
-                        դր
-                    </span>
-                </div>
-            </section>
-
-            <!-- Սեկցիա 5՝ Վերջնական գումար -->
-            <section class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl p-3.5 sm:p-4 text-white shadow-inner border border-indigo-500/30">
-                <div class="flex items-center justify-between text-[11px] sm:text-xs text-indigo-200/90 mb-1">
-                    <span class="font-semibold tracking-wide">Վերջնական գումար</span>
-                    <span id="formulaHint" class="text-[10px] sm:text-[11px] opacity-80">Լ × Ե × Քանակ × Գին</span>
-                </div>
-                <div class="flex items-baseline justify-end gap-1.5 overflow-hidden">
-                    <span id="totalAmount" class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-400 truncate">
-                        0
-                    </span>
-                    <span class="text-base sm:text-lg font-semibold text-emerald-300/90 shrink-0">դր</span>
-                </div>
-            </section>
-
+<body>
+  <div class="viewport-lock">
+    <main class="calculator-card" aria-label="Հաշվիչ">
+      <header class="card-header">
+        <div class="title-wrap">
+          <div class="title-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+              <line x1="8" y1="6" x2="16" y2="6"></line>
+              <line x1="16" y1="14" x2="16" y2="18"></line>
+              <path d="M16 10h.01"></path>
+              <path d="M12 10h.01"></path>
+              <path d="M8 10h.01"></path>
+              <path d="M12 14h.01"></path>
+              <path d="M8 14h.01"></path>
+              <path d="M12 18h.01"></path>
+              <path d="M8 18h.01"></path>
+            </svg>
+          </div>
+          <h1 class="app-title">Հաշվիչ</h1>
         </div>
+        <button type="button" id="resetBtn" class="reset-btn">Մաքրել</button>
+      </header>
+
+      <div class="sections-stack">
+        <!-- Section 1: Հաշվարկի ձև -->
+        <section class="calc-section" data-span="full" aria-labelledby="modeLabel">
+          <label id="modeLabel" for="calcMode" class="section-label">Հաշվարկի ձև</label>
+          <div class="select-wrap">
+            <select id="calcMode" class="field-select">
+              <option value="m2">Քառակուսի մետրով</option>
+              <option value="lm">Գծամետրով</option>
+            </select>
+            <span class="select-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          </div>
+        </section>
+
+        <!-- Section 2: Չափսեր -->
+        <section id="dimensionsSection" class="calc-section" data-span="full" aria-labelledby="dimensionsLabel">
+          <div class="section-head">
+            <span id="dimensionsLabel" class="section-label">Չափսեր</span>
+            <span id="areaBadge" class="area-badge">Մակերես: 0 մ²</span>
+          </div>
+          <div class="dimensions-grid">
+            <div class="sub-field">
+              <label for="widthInput" class="sub-label">Լայնություն</label>
+              <div class="input-group">
+                <input
+                  id="widthInput"
+                  class="field-input"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="0"
+                >
+                <span class="input-suffix">մ</span>
+              </div>
+            </div>
+            <div class="sub-field">
+              <label for="lengthInput" class="sub-label">Երկարություն</label>
+              <div class="input-group">
+                <input
+                  id="lengthInput"
+                  class="field-input"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="0"
+                >
+                <span class="input-suffix">մ</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Վճարվող քանակ -->
+        <section class="calc-section" aria-labelledby="qtyLabel">
+          <div class="section-head">
+            <label id="qtyLabel" for="qtyInput" class="section-label">Վճարվող քանակ</label>
+            <span id="qtyHint" class="sub-label">մ²</span>
+          </div>
+          <input
+            id="qtyInput"
+            class="field-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            value="1"
+            placeholder="0"
+          >
+        </section>
+
+        <!-- Section 4: Միավորի գին -->
+        <section class="calc-section" aria-labelledby="priceLabel">
+          <label id="priceLabel" for="priceInput" class="section-label">Միավորի գին</label>
+          <div class="input-group">
+            <input
+              id="priceInput"
+              class="field-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0"
+            >
+            <span class="input-suffix">դր</span>
+          </div>
+        </section>
+
+        <!-- Section 5: Վերջնական գումար -->
+        <section class="calc-section result-section" data-span="full" aria-labelledby="totalLabel" aria-live="polite">
+          <span id="totalLabel" class="section-label">Վերջնական գումար</span>
+          <div class="result-row">
+            <div class="result-value-wrap">
+              <output id="totalOutput" class="result-amount" for="calcMode widthInput lengthInput qtyInput priceInput">0</output>
+              <span class="result-currency">դր</span>
+            </div>
+            <button type="button" id="copyBtn" class="copy-btn" title="Պատճենել" aria-label="Պատճենել">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+          <p id="formulaLine" class="formula-line">0 մ × 0 մ × 1 × 0 դր</p>
+        </section>
+      </div>
     </main>
+  </div>
 
-    <script>
-        (function () {
-            'use strict';
+  <div id="toast" class="toast" role="status" aria-live="polite">Պատճենված է</div>
 
-            // DOM էլեմենտների հղումներ
-            const calcMethod = document.getElementById('calcMethod');
-            const dimensionsSection = document.getElementById('dimensionsSection');
-            const widthInput = document.getElementById('widthInput');
-            const lengthInput = document.getElementById('lengthInput');
-            const areaBadge = document.getElementById('areaBadge');
-            const quantityLabel = document.getElementById('quantityLabel');
-            const quantityInput = document.getElementById('quantityInput');
-            const unitPriceLabel = document.getElementById('unitPriceLabel');
-            const unitPriceInput = document.getElementById('unitPriceInput');
-            const totalAmountEl = document.getElementById('totalAmount');
-            const formulaHintEl = document.getElementById('formulaHint');
-            const resetBtn = document.getElementById('resetBtn');
+  <script>
+    (function () {
+      'use strict';
 
-            /**
-             * Անվտանգ կերպով վերադարձնում է դրական թիվը դաշտից
-             */
-            function getNumberValue(inputEl) {
-                const raw = String(inputEl.value || '').replace(',', '.');
-                const val = parseFloat(raw);
-                return Number.isFinite(val) && val > 0 ? val : 0;
-            }
+      var calcMode = document.getElementById('calcMode');
+      var dimensionsSection = document.getElementById('dimensionsSection');
+      var areaBadge = document.getElementById('areaBadge');
+      var widthInput = document.getElementById('widthInput');
+      var lengthInput = document.getElementById('lengthInput');
+      var qtyInput = document.getElementById('qtyInput');
+      var qtyHint = document.getElementById('qtyHint');
+      var priceInput = document.getElementById('priceInput');
+      var totalOutput = document.getElementById('totalOutput');
+      var formulaLine = document.getElementById('formulaLine');
+      var resetBtn = document.getElementById('resetBtn');
+      var copyBtn = document.getElementById('copyBtn');
+      var toast = document.getElementById('toast');
 
-            /**
-             * Ձևաչափում է գումարը (օր.՝ 12 500 կամ 12 500.5)
-             */
-            function formatNumber(num) {
-                if (!Number.isFinite(num) || num === 0) return '0';
-                const rounded = Math.round(num * 100) / 100;
-                return rounded.toLocaleString('hy-AM', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2
-                });
-            }
+      var toastTimer = null;
+      var lastFormattedTotal = '0';
 
-            /**
-             * Թարմացնում է ինտերֆեյսը՝ ըստ ընտրված հաշվարկի ձևի
-             */
-            function updateModeUI() {
-                const method = calcMethod.value;
+      function sanitizeDecimalInput(el) {
+        var cleaned = el.value
+          .replace(/,/g, '.')
+          .replace(/[^0-9.]/g, '');
 
-                if (method === 'sqm') {
-                    // Քառակուսի մետրով հաշվարկ
-                    dimensionsSection.classList.remove('hidden');
-                    quantityLabel.textContent = '3. Վճարվող քանակ (հատ)';
-                    unitPriceLabel.textContent = '4. Միավորի գին (1 մ²)';
-                    // Գծամետրով հաշվարկ
-                    dimensionsSection.classList.add('hidden');
-                    quantityLabel.textContent = '2. Վճարվող քանակ (գծամետր)';
-                    unitPriceLabel.textContent = '3. Միավորի գին (1 գմ)';
-                    formulaHintEl.textContent = 'Գծամետր × Գին';
-                }
+        var firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+          cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
 
-                calculateTotal();
-            }
+        if (el.value !== cleaned) {
+          el.value = cleaned;
+        }
+      }
 
-            /**
-             * Ավտոմատ կերպով հաշվում և ցուցադրում է վերջնական գումարը
-             */
-            function calculateTotal() {
-                try {
-                    const method = calcMethod.value;
-                    const quantity = getNumberValue(quantityInput);
-                    const unitPrice = getNumberValue(unitPriceInput);
-                    let total = 0;
+      function parsePositiveNumber(value) {
+        if (!value) {
+          return 0;
+        }
+        var normalized = String(value).replace(/,/g, '.').trim();
+        var num = parseFloat(normalized);
+        return Number.isFinite(num) && num >= 0 ? num : 0;
+      }
 
-                    if (method === 'sqm') {
-                        const width = getNumberValue(widthInput);
-                        const length = getNumberValue(lengthInput);
-                        const area = width * length;
+      function formatNumber(num, maxDecimals) {
+        if (!Number.isFinite(num) || num === 0) {
+          return '0';
+        }
+        var decimals = typeof maxDecimals === 'number' ? maxDecimals : 2;
+        var fixed = num.toFixed(decimals);
+        var trimmed = fixed.replace(/\.?0+$/, '');
+        var parts = trimmed.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        return parts.join('.');
+      }
 
-                        // Թարմացնում ենք մակերեսի ցուցիչը
-                        areaBadge.textContent = `${formatNumber(area)} մ²`;
+      function updateModeUI() {
+        var isM2 = calcMode.value === 'm2';
+        dimensionsSection.classList.toggle('is-hidden', !isM2);
+        qtyHint.textContent = isM2 ? 'հատ' : 'գմ';
+      }
 
-                        // Ընդհանուր գումար = Մակերես * Քանակ * Միավորի գին
-                        total = area * quantity * unitPrice;
-                    } else {
-                        // Գծամետրով հաշվարկ = Քանակ (գմ) * Միավորի գին
-                        total = quantity * unitPrice;
-                    }
+      function calculate() {
+        var isM2 = calcMode.value === 'm2';
+        var width = parsePositiveNumber(widthInput.value);
+        var length = parsePositiveNumber(lengthInput.value);
+        var qty = parsePositiveNumber(qtyInput.value);
+        var price = parsePositiveNumber(priceInput.value);
 
-                    totalAmountEl.textContent = formatNumber(total);
-                } catch (err) {
-                    totalAmountEl.textContent = '0';
-                }
-            }
+        var total = 0;
 
-            /**
-             * Զրոյացնում է բոլոր դաշտերը
-             */
-            function resetCalculator() {
-                widthInput.value = '';
-                lengthInput.value = '';
-                quantityInput.value = '1';
-                unitPriceInput.value = '';
-                areaBadge.textContent = '0 մ²';
-                calculateTotal();
-            }
+        if (isM2) {
+          var area = width * length;
+          areaBadge.textContent = 'Մակերես: ' + formatNumber(area, 4) + ' մ²';
+          total = area * qty * price;
+          formulaLine.textContent =
+            formatNumber(width, 4) + ' մ × ' +
+            formatNumber(length, 4) + ' մ × ' +
+            formatNumber(qty, 4) + ' × ' +
+            formatNumber(price, 2) + ' դր';
+        } else {
+          total = qty * price;
+          formulaLine.textContent =
+            formatNumber(qty, 4) + ' գմ × ' +
+            formatNumber(price, 2) + ' դր';
+        }
 
-            // Իրադարձությունների լսիչներ (Event Listeners)
-            calcMethod.addEventListener('change', updateModeUI);
-            [widthInput, lengthInput, quantityInput, unitPriceInput].forEach((el) => {
-                el.addEventListener('input', calculateTotal);
-                el.addEventListener('change', calculateTotal);
-            });
-            resetBtn.addEventListener('click', resetCalculator);
+        lastFormattedTotal = formatNumber(total, 2);
+        totalOutput.textContent = lastFormattedTotal;
+      }
 
-            // Կանխում ենք պատահական pinch-zoom-ը բջջային սարքերում
-            document.addEventListener('gesturestart', function (e) {
-                e.preventDefault();
-            });
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('is-visible');
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('is-visible');
+        }, 1600);
+      }
 
-            // Սկզբնական կարգավորում
-            updateModeUI();
-        })();
-    </script>
+      function copyTotal() {
+        var text = lastFormattedTotal + ' դր';
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast('Պատճենված է');
+          }).catch(function () {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          var temp = document.createElement('textarea');
+          temp.value = text;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.left = '-9999px';
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+          showToast('Պատճենված է');
+        } catch (err) {
+          showToast('Հնարավոր չէ պատճենել');
+        }
+      }
+
+      function resetAll() {
+        widthInput.value = '';
+        lengthInput.value = '';
+        qtyInput.value = '1';
+        priceInput.value = '';
+        calculate();
+        if (calcMode.value === 'm2') {
+          widthInput.focus();
+        } else {
+          qtyInput.focus();
+        }
+      }
+
+      [widthInput, lengthInput, qtyInput, priceInput].forEach(function (input) {
+        input.addEventListener('input', function () {
+          sanitizeDecimalInput(input);
+          calculate();
+        });
+      });
+
+      calcMode.addEventListener('change', function () {
+        updateModeUI();
+        calculate();
+      });
+
+      resetBtn.addEventListener('click', resetAll);
+      copyBtn.addEventListener('click', copyTotal);
+
+      // Block browser zoom gestures & keyboard/wheel zoom shortcuts
+      document.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '=' || e.key === '0')) {
+          e.preventDefault();
+        }
+      });
+
+      document.addEventListener('gesturestart', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('gesturechange', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('gestureend', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('touchmove', function (e) {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      // Initial render
+      updateModeUI();
+      calculate();
+    })();
+  </script>
 </body>
 </html>
